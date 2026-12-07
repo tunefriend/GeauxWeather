@@ -73,7 +73,9 @@ public final class HurricaneAlertHelper {
 
     public static boolean isEnabled(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        return "on".equals(prefs.getString(KEY_ENABLED, "off"));
+        // Missing key is on. An explicit "off" stays off.
+        String v = prefs.getString(KEY_ENABLED, "on");
+        return v != null && !"off".equals(v);
     }
 
     public static void setEnabled(Context context, boolean enabled) {
@@ -93,8 +95,8 @@ public final class HurricaneAlertHelper {
                 .build();
         PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(
                 HurricaneAlertWorker.class,
-                2,
-                TimeUnit.HOURS
+                15,
+                TimeUnit.MINUTES
         )
                 .setConstraints(constraints)
                 .build();

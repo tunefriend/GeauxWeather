@@ -31,6 +31,7 @@ public class HurricaneBootReceiver extends BroadcastReceiver {
                 && !"android.intent.action.QUICKBOOT_POWERON".equals(intent.getAction())) {
             return;
         }
+        WeatherRefreshHelper.schedule(context);
         if (HurricaneAlertHelper.isEnabled(context)) {
             HurricaneAlertHelper.schedule(context);
         }

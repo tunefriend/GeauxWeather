@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="description" content="GeauxWeather — free, ad-free weather for Android. 10-day forecast, rain radar, wind, fog, hurricanes, tornado alerts. No tracking." />
-  <meta name="gw-build" content="1786435100" />
+  <meta name="gw-build" content="1793161500" />
   <meta name="theme-color" content="#0b1220" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -21,13 +21,13 @@
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="stylesheet" href="/lib/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="/css/maps-web.css?v=1786435000" />
+  <link rel="stylesheet" href="/css/maps-web.css?v=1793131450" />
   <title>GeauxWeather — free weather, no ads</title>
-  <script src="/js/pwa.js?v=1786435000" defer></script>
-  <script src="/js/maps-bridge.js?v=1786435000" defer></script>
+  <script src="/js/pwa.js?v=1793131450" defer></script>
+  <script src="/js/maps-bridge.js?v=1793131450" defer></script>
   <script src="/lib/leaflet/leaflet.js" defer></script>
   <script src="/js/kmz.js" defer></script>
-  <script src="/js/maps.js?v=1786435000" defer></script>
+  <script src="/js/maps.js?v=1793131450" defer></script>
   <style>
     :root {
       --text: #e8eef8;
@@ -304,11 +304,18 @@
     }
     .day-chip .d-hi { color: #fff; }
     .day-chip .d-lo { color: var(--muted); font-weight: 500; }
-    .day-chip .d-pop {
+    .day-chip .d-pop,
+    .day-chip .d-amt {
       font-size: 0.65rem;
       color: #7ec0f0;
       font-weight: 600;
       min-height: 0.9em;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+    }
+    .day-chip .d-amt {
+      color: #d7ecff;
+      font-weight: 650;
     }
     @media (max-width: 720px) {
       header { flex-wrap: wrap; }
@@ -415,6 +422,28 @@
     }
     .wx-cond { font-size: 1.15rem; margin-top: 6px; }
     .wx-feels { color: var(--muted); font-size: 0.95rem; margin-top: 4px; }
+    .wx-day-graph {
+      margin: 0;
+      padding: 8px 8px 6px;
+      border-radius: 14px;
+      background: rgba(10, 16, 26, 0.45);
+      border: 1px solid var(--border);
+    }
+    .wx-day-graph[hidden] { display: none; }
+    .wx-day-graph-title {
+      font-size: 0.68rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 4px 2px;
+    }
+    .wx-day-svg { display: block; width: 100%; height: auto; }
+    .wx-day-graph-summary {
+      margin: 0 4px 2px;
+      font-size: 0.78rem;
+      color: rgba(220, 232, 248, 0.92);
+      line-height: 1.35;
+    }
     .wx-metrics {
       display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
     }
@@ -749,6 +778,7 @@
             <span class="d-icon">☁️</span>
             <span class="d-temps"><span class="d-hi">—°</span> <span class="d-lo">—°</span></span>
             <span class="d-pop"></span>
+            <span class="d-amt"></span>
           </div>
         </div>
       </div>
@@ -808,6 +838,11 @@
           <div class="wx-metric"><span class="lbl">AQI</span><span class="val" id="wx-aqi">—</span></div>
           <div class="wx-metric"><span class="lbl">UV</span><span class="val" id="wx-uv">—</span></div>
         </div>
+        <figure class="wx-day-graph" id="wx-day-graph" hidden>
+          <figcaption class="wx-day-graph-title" id="wx-day-graph-title">Today’s temperature</figcaption>
+          <svg id="wx-day-svg" class="wx-day-svg" viewBox="0 0 360 148" role="img" aria-labelledby="wx-day-graph-summary"></svg>
+          <p class="wx-day-graph-summary" id="wx-day-graph-summary"></p>
+        </figure>
         <div class="wx-actions">
           <button type="button" class="btn btn-primary btn-sm" id="wx-geo">Use my location</button>
           <div class="wx-units" role="group" aria-label="Temperature units">
@@ -1104,23 +1139,23 @@
     rainCanvas.style.height = rainH + 'px';
     rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
     // rebuild drops for density
-    var count = Math.min(160, Math.max(70, Math.floor(rainW / 8)));
+    var count = Math.min(70, Math.max(36, Math.floor(rainW / 18)));
     rainDrops = [];
     for (var i = 0; i < count; i++) {
       rainDrops.push(makeDrop(true));
     }
   }
   function makeDrop(anywhere) {
-    var len = 12 + Math.random() * 18;
-    var speed = 10 + Math.random() * 14;
+    var len = 7 + Math.random() * 8;
+    var speed = 2.4 + Math.random() * 2.2;
     return {
       x: Math.random() * (rainW + 40) - 20,
       y: anywhere ? Math.random() * rainH : -Math.random() * rainH * 0.3,
       len: len,
       speed: speed,
       thick: 1 + Math.random() * 1.2,
-      drift: 1.5 + Math.random() * 2.5, // slight rightward wind
-      alpha: 0.25 + Math.random() * 0.45,
+      drift: 0.6 + Math.random() * 1.1,
+      alpha: 0.28 + Math.random() * 0.28,
     };
   }
   function drawRain() {
@@ -1219,6 +1254,158 @@
     }
   }
 
+  function roundTemp(t) {
+    if (t == null || isNaN(Number(t))) return null;
+    return Math.round(Number(t));
+  }
+
+  /** Daily rain total next to the chance, so 80% of 1 mm is obvious. */
+  function formatDayRain(value, units) {
+    var n = Number(value);
+    if (!isFinite(n) || n <= 0) return '';
+    if (units === 'metric') {
+      if (n < 10) {
+        var r = Math.round(n * 10) / 10;
+        var s = Math.abs(r - Math.round(r)) < 0.05 ? String(Math.round(r)) : r.toFixed(1);
+        return s + ' mm';
+      }
+      return Math.round(n) + ' mm';
+    }
+    if (n < 0.01) return '<0.01 in';
+    if (n < 1) return n.toFixed(2) + ' in';
+    var whole = Math.round(n * 10) / 10;
+    return (Math.abs(whole - Math.round(whole)) < 0.05 ? String(Math.round(whole)) : whole.toFixed(1)) + ' in';
+  }
+
+  function hourFromIso(iso) {
+    var m = /T(\d{2})/.exec(String(iso || ''));
+    return m ? Number(m[1]) : null;
+  }
+  function minuteFromIso(iso) {
+    var m = /T\d{2}:(\d{2})/.exec(String(iso || ''));
+    return m ? Number(m[1]) : 0;
+  }
+  function hourClock(h) {
+    var ap = h < 12 ? 'AM' : 'PM';
+    var h12 = h % 12 || 12;
+    return h12 + ' ' + ap;
+  }
+  function hourTick(h) {
+    if (h === 0) return '12a';
+    if (h === 12) return '12p';
+    if (h < 12) return h + 'a';
+    return (h - 12) + 'p';
+  }
+
+  /**
+   * Today's temperature curve (local forecast day), like the old mockturtl graph.
+   * Hours are taken from the Open-Meteo timestamp string so a city in another
+   * timezone is not shifted to the browser clock.
+   */
+  function renderDayGraph(data) {
+    var fig = document.getElementById('wx-day-graph');
+    var svg = document.getElementById('wx-day-svg');
+    var sum = document.getElementById('wx-day-graph-summary');
+    var title = document.getElementById('wx-day-graph-title');
+    if (!fig || !svg) return;
+    var hourly = data && data.hourly;
+    var today = (data.daily && data.daily.time && data.daily.time[0]) || '';
+    if (!today && data.current && data.current.time) today = String(data.current.time).slice(0, 10);
+    var pts = [];
+    if (hourly && hourly.time && hourly.temperature_2m) {
+      for (var i = 0; i < hourly.time.length; i++) {
+        var ts = String(hourly.time[i] || '');
+        if (today && ts.slice(0, 10) !== today) continue;
+        var hour = hourFromIso(ts);
+        var temp = Number(hourly.temperature_2m[i]);
+        if (hour == null || !isFinite(temp)) continue;
+        pts.push({ hour: hour, temp: temp });
+      }
+    }
+    if (pts.length < 2) {
+      fig.hidden = true;
+      svg.innerHTML = '';
+      if (sum) sum.textContent = '';
+      return;
+    }
+    fig.hidden = false;
+    var units = getWebUnits();
+    var unitWord = units === 'metric' ? '°C' : '°F';
+    if (title) title.textContent = "Today’s temperature · " + unitWord;
+
+    var lo = pts[0].temp, hi = pts[0].temp, loI = 0, hiI = 0;
+    for (var j = 1; j < pts.length; j++) {
+      if (pts[j].temp < lo) { lo = pts[j].temp; loI = j; }
+      if (pts[j].temp > hi) { hi = pts[j].temp; hiI = j; }
+    }
+    var yLo = lo, yHi = hi;
+    if (yHi - yLo < 1) { yLo -= 1; yHi += 1; }
+    var pad = (yHi - yLo) * 0.18;
+    yLo -= pad;
+    yHi += pad;
+
+    var W = 360, H = 148, padL = 10, padR = 10, padT = 22, padB = 22;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+    function xAt(hour) { return padL + (hour / 23) * plotW; }
+    function yAt(temp) { return padT + (1 - (temp - yLo) / (yHi - yLo)) * plotH; }
+
+    var line = [];
+    var area = [];
+    for (var k = 0; k < pts.length; k++) {
+      var x = xAt(pts[k].hour);
+      var y = yAt(pts[k].temp);
+      line.push((k ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1));
+      area.push((k ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1));
+    }
+    var base = (padT + plotH).toFixed(1);
+    var areaD = area.join(' ') +
+      ' L' + xAt(pts[pts.length - 1].hour).toFixed(1) + ',' + base +
+      ' L' + xAt(pts[0].hour).toFixed(1) + ',' + base + ' Z';
+
+    var ticks = '';
+    [0, 6, 12, 18].forEach(function (h) {
+      var x = xAt(h);
+      ticks += '<text x="' + x.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" fill="#9eb0c6" font-size="11">' + hourTick(h) + '</text>';
+    });
+
+    function pointLabel(idx, above) {
+      var p = pts[idx];
+      var x = xAt(p.hour);
+      var y = yAt(p.temp);
+      var ly = above ? Math.max(14, y - 8) : Math.min(padT + plotH - 4, y + 14);
+      var anchor = x < 28 ? 'start' : (x > W - 28 ? 'end' : 'middle');
+      return '<text x="' + x.toFixed(1) + '" y="' + ly.toFixed(1) + '" text-anchor="' + anchor + '" fill="#f4f7fb" font-size="12" font-weight="650">' +
+        Math.round(p.temp) + '°</text>';
+    }
+
+    var nowBits = '';
+    var nowIso = data.current && data.current.time;
+    if (nowIso && String(nowIso).slice(0, 10) === today) {
+      var nowH = hourFromIso(nowIso);
+      if (nowH != null) {
+        var nowX = xAt(Math.min(23, nowH + minuteFromIso(nowIso) / 60));
+        nowBits =
+          '<line x1="' + nowX.toFixed(1) + '" y1="' + padT + '" x2="' + nowX.toFixed(1) + '" y2="' + (padT + plotH) + '" stroke="rgba(255,255,255,0.4)" stroke-dasharray="3 3" />' +
+          '<circle cx="' + nowX.toFixed(1) + '" cy="' + yAt(pts.reduce(function (best, p) {
+            return Math.abs(p.hour - nowH) < Math.abs(best.hour - nowH) ? p : best;
+          }, pts[0]).temp).toFixed(1) + '" r="3.5" fill="#ffffff" />';
+      }
+    }
+
+    var hiLabel = pointLabel(hiI, true);
+    var loLabel = hiI === loI ? '' : pointLabel(loI, false);
+    svg.innerHTML =
+      '<path d="' + areaD + '" fill="#7ec8f8" fill-opacity="0.18"></path>' +
+      '<path d="' + line.join(' ') + '" fill="none" stroke="#7ec8f8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>' +
+      nowBits + hiLabel + loLabel + ticks;
+
+    var summary = 'High ' + Math.round(hi) + '° at ' + hourClock(pts[hiI].hour) +
+      ', low ' + Math.round(lo) + '° at ' + hourClock(pts[loI].hour) + '.';
+    if (sum) sum.textContent = summary;
+    svg.setAttribute('aria-label', "Today’s temperature. " + summary);
+  }
+
   function renderDaily(loc, data) {
     var list = document.getElementById('day-list');
     var placeEl = document.getElementById('forecast-place');
@@ -1231,7 +1418,7 @@
         '<div class="day-chip" role="listitem">' +
         '<span class="d-name">—</span><span class="d-icon">☁️</span>' +
         '<span class="d-temps"><span class="d-hi">—°</span> <span class="d-lo">—°</span></span>' +
-        '<span class="d-pop"></span></div>';
+        '<span class="d-pop"></span><span class="d-amt"></span></div>';
       return;
     }
 
@@ -1241,16 +1428,22 @@
     for (i = 0; i < n; i++) {
       var code = d.weather_code ? d.weather_code[i] : null;
       var hi = d.temperature_2m_max && d.temperature_2m_max[i] != null
-        ? Math.round(d.temperature_2m_max[i]) + '°'
+        ? roundTemp(d.temperature_2m_max[i]) + '°'
         : '—°';
       var lo = d.temperature_2m_min && d.temperature_2m_min[i] != null
-        ? Math.round(d.temperature_2m_min[i]) + '°'
+        ? roundTemp(d.temperature_2m_min[i]) + '°'
         : '—°';
       var popVal =
         d.precipitation_probability_max && d.precipitation_probability_max[i] != null
           ? Math.round(d.precipitation_probability_max[i])
           : null;
       var popText = popVal != null && popVal > 0 ? popVal + '%' : '';
+      var rainUnits = getWebUnits();
+      var amtText = formatDayRain(
+        d.precipitation_sum ? d.precipitation_sum[i] : 0,
+        rainUnits
+      );
+      if (!amtText && popText) amtText = rainUnits === 'metric' ? '0 mm' : '0 in';
       var icon = '☁️';
       var c = Number(code);
       if (c === 0) icon = '☀️';
@@ -1270,7 +1463,8 @@
       var condText = String(codeLabel(code) || '').replace(/^[^\w]+/, '').trim();
       var title = (loc && loc.label ? loc.label + ' · ' : '') + dayName(d.time[i], i) +
         ' · ' + condText + ' · H ' + hi + ' / L ' + lo +
-        (popText ? ' · rain ' + popText : '');
+        (popText ? ' · rain ' + popText : '') +
+        (amtText ? ' · ' + amtText : '');
 
       html +=
         '<div class="day-chip' + (i === 0 ? ' is-today' : '') + '" role="listitem" title="' +
@@ -1279,6 +1473,7 @@
         '<span class="d-icon" aria-hidden="true">' + icon + '</span>' +
         '<span class="d-temps"><span class="d-hi">' + hi + '</span> <span class="d-lo">' + lo + '</span></span>' +
         '<span class="d-pop">' + popText + '</span>' +
+        '<span class="d-amt">' + amtText + '</span>' +
         '</div>';
     }
     list.innerHTML = html;
@@ -1291,7 +1486,7 @@
     var tNum = document.getElementById('wx-temp-num');
     var tWrap = document.getElementById('wx-temp');
     if (c.temperature_2m != null) {
-      var t = Math.round(c.temperature_2m);
+      var t = roundTemp(c.temperature_2m);
       if (tNum) tNum.textContent = String(t);
       if (tWrap) tWrap.setAttribute('aria-label', t + ' degrees');
     } else {
@@ -1303,7 +1498,7 @@
     var deg = units === 'metric' ? '°C' : '°F';
     var windU = units === 'metric' ? 'km/h' : 'mph';
     document.getElementById('wx-feels').textContent =
-      c.apparent_temperature != null ? 'Feels ' + Math.round(c.apparent_temperature) + deg : 'Feels —';
+      c.apparent_temperature != null ? 'Feels ' + roundTemp(c.apparent_temperature) + deg : 'Feels —';
     document.getElementById('wx-wind').textContent =
       c.wind_speed_10m != null
         ? Math.round(c.wind_speed_10m) + ' ' + windU + ' ' + windDir(c.wind_direction_10m)
@@ -1313,21 +1508,21 @@
     var dewEl = document.getElementById('wx-dew');
     if (dewEl) {
       dewEl.textContent =
-        c.dew_point_2m != null ? Math.round(c.dew_point_2m) + deg : '—';
+        c.dew_point_2m != null ? roundTemp(c.dew_point_2m) + deg : '—';
     }
     document.getElementById('wx-uv').textContent =
       c.uv_index != null ? String(Math.round(c.uv_index)) : '—';
     var aqiEl = document.getElementById('wx-aqi');
     if (aqiEl) {
       aqiEl.textContent = '…';
-      var units = (typeof getWebUnits === 'function') ? getWebUnits() : 'imperial';
+      var unitsAq = (typeof getWebUnits === 'function') ? getWebUnits() : 'imperial';
       fetch('https://air-quality-api.open-meteo.com/v1/air-quality?latitude=' +
         encodeURIComponent(loc.lat) + '&longitude=' + encodeURIComponent(loc.lon) +
         '&current=us_aqi,european_aqi&timezone=auto')
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (aq) {
           if (!aqiEl || !aq || !aq.current) { if (aqiEl) aqiEl.textContent = '—'; return; }
-          var useUs = units !== 'metric';
+          var useUs = unitsAq !== 'metric';
           var v = useUs ? aq.current.us_aqi : aq.current.european_aqi;
           var label = '—';
           if (v != null) {
@@ -1350,6 +1545,7 @@
     var next = codeToMood(code);
     if (isNight && next !== 'rain') next = 'night';
     applyMood(next);
+    renderDayGraph(data);
     renderDaily(loc, data);
   }
 
@@ -1479,8 +1675,10 @@
     var params = new URLSearchParams({
       latitude: String(lat),
       longitude: String(lon),
-      current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m,dew_point_2m,uv_index,is_day,visibility',
+      current: 'temperature_2m,apparent_temperature,weather_code,wind_speed_10m,wind_direction_10m,relative_humidity_2m,dew_point_2m,uv_index,is_day,visibility,precipitation',
+      hourly: 'temperature_2m',
       daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max',
+      minutely_15: 'precipitation_probability,precipitation',
       temperature_unit: units === 'metric' ? 'celsius' : 'fahrenheit',
       wind_speed_unit: units === 'metric' ? 'kmh' : 'mph',
       precipitation_unit: units === 'metric' ? 'mm' : 'inch',

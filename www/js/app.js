@@ -24,7 +24,7 @@
   const L = window.PureSkyLocation;
   const W = window.PureSkyWeather;
   /** Keep in sync with android/app/build.gradle versionName */
-  const APP_VERSION = '1.0.16';
+  const APP_VERSION = '1.0.21';
 
   const screens = {
     today: document.getElementById('screen-today'),
@@ -55,6 +55,12 @@
   let skyBgEnabled = localStorage.getItem('sky_bg') !== 'off';
   let lastWeatherCode = null;
   let lastIsNight = false;
+  let lastForecastData = null;
+
+  function adjTemp(t) {
+    if (t == null || isNaN(Number(t))) return t;
+    return Number(t);
+  }
 
   function showScreen(name) {
     Object.keys(screens).forEach(function (k) {
@@ -230,7 +236,7 @@
     if (skyToggle) skyToggle.checked = skyBgEnabled;
     const hurToggle = document.getElementById('hurricane-alerts-toggle');
     if (hurToggle) {
-      hurToggle.checked = localStorage.getItem('geauxweather_hurricane_alerts') === 'on';
+      hurToggle.checked = localStorage.getItem('geauxweather_hurricane_alerts') !== 'off';
     }
     syncWidgetStyleControls(loadWidgetStyle());
     const about = document.getElementById('app-about');
@@ -299,7 +305,7 @@
     const c = data.current;
     const cond = W.codeToCondition(c.weather_code);
     return {
-      temp: Math.round(c.temperature_2m),
+      temp: Math.round(adjTemp(c.temperature_2m)),
       condition: cond.text,
       weatherCode: c.weather_code,
       label: (loc && loc.label) || null,
@@ -351,6 +357,98 @@
     }
   }
 
+  /* Short falling drops. The old rain was a repeating gradient sheet, which
+     the Android WebView drew as straight lines across the screen. */
+  let rainDrops = [];
+  let rainRaf = 0;
+  let rainRunning = false;
+  let rainCanvas = null;
+  let rainCtx = null;
+  let rainW = 0;
+  let rainH = 0;
+
+  function makeRainDrop(anywhere) {
+    const len = 7 + Math.random() * 8;
+    const speed = 2.2 + Math.random() * 2.2;
+    return {
+      x: Math.random() * (rainW + 40) - 20,
+      y: anywhere ? Math.random() * rainH : -Math.random() * 80,
+      len: len,
+      speed: speed,
+      thick: 1.1 + Math.random() * 0.8,
+      drift: 0.5 + Math.random() * 1.1,
+      alpha: 0.28 + Math.random() * 0.3,
+    };
+  }
+
+  function resizeRain() {
+    rainCanvas = document.getElementById('rain-canvas');
+    if (!rainCanvas) return;
+    rainCtx = rainCanvas.getContext('2d');
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    rainW = window.innerWidth;
+    rainH = window.innerHeight;
+    rainCanvas.width = Math.floor(rainW * dpr);
+    rainCanvas.height = Math.floor(rainH * dpr);
+    rainCanvas.style.width = rainW + 'px';
+    rainCanvas.style.height = rainH + 'px';
+    rainCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const count = Math.min(55, Math.max(28, Math.floor(rainW / 22)));
+    rainDrops = [];
+    for (let i = 0; i < count; i++) rainDrops.push(makeRainDrop(true));
+  }
+
+  function drawRain() {
+    if (!rainCtx || !rainRunning) return;
+    rainCtx.clearRect(0, 0, rainW, rainH);
+    for (let i = 0; i < rainDrops.length; i++) {
+      const d = rainDrops[i];
+      d.y += d.speed;
+      d.x += d.drift * 0.25;
+      if (d.y > rainH + 16 || d.x > rainW + 24) {
+        rainDrops[i] = makeRainDrop(false);
+        continue;
+      }
+      rainCtx.beginPath();
+      rainCtx.strokeStyle = 'rgba(186, 214, 245,' + d.alpha + ')';
+      rainCtx.lineWidth = d.thick;
+      rainCtx.lineCap = 'round';
+      rainCtx.moveTo(d.x, d.y);
+      rainCtx.lineTo(d.x + d.drift, d.y + d.len);
+      rainCtx.stroke();
+    }
+    rainRaf = requestAnimationFrame(drawRain);
+  }
+
+  function startRain() {
+    if (rainRunning) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    resizeRain();
+    if (!rainCtx) return;
+    rainRunning = true;
+    cancelAnimationFrame(rainRaf);
+    rainRaf = requestAnimationFrame(drawRain);
+  }
+
+  function stopRain() {
+    rainRunning = false;
+    cancelAnimationFrame(rainRaf);
+    if (rainCtx) rainCtx.clearRect(0, 0, rainW, rainH);
+  }
+
+  window.addEventListener('resize', function () {
+    if (rainRunning) resizeRain();
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') {
+      stopRain();
+      return;
+    }
+    if (skyBgEnabled && document.body.classList.contains('sky-mood-rain')) startRain();
+  });
+
   function setSkyMood(weatherCode, isNight) {
     if (weatherCode != null) lastWeatherCode = weatherCode;
     if (typeof isNight === 'boolean') lastIsNight = isNight;
@@ -373,6 +471,7 @@
         sky.classList.add('sky-bg-off');
       }
       if (theme) theme.setAttribute('content', '#0b0f14');
+      stopRain();
       return;
     }
 
@@ -402,6 +501,8 @@
       };
       theme.setAttribute('content', colors[mood] || '#0b0f14');
     }
+    if (mood === 'rain') startRain();
+    else stopRain();
   }
 
   function renderCurrent(data) {
@@ -413,7 +514,7 @@
     const night = isNightFromDaily(data);
     setSkyMood(c.weather_code, night);
 
-    const t = Math.round(c.temperature_2m);
+    const t = Math.round(adjTemp(c.temperature_2m));
     const tempNum = document.getElementById('temp-num');
     const tempNow = document.getElementById('temp-now');
     if (tempNum) tempNum.textContent = String(t);
@@ -421,7 +522,7 @@
     if (tempNow) tempNow.setAttribute('aria-label', t + ' degrees');
     document.getElementById('cond-now').textContent = cond.icon + ' ' + cond.text;
     document.getElementById('feels').textContent =
-      'Feels ' + Math.round(c.apparent_temperature) + deg;
+      'Feels ' + Math.round(adjTemp(c.apparent_temperature)) + deg;
 
     // Sunrise / sunset for today
     const riseEl = document.getElementById('sunrise-now');
@@ -445,7 +546,7 @@
       {
         label: 'Dew point',
         value:
-          c.dew_point_2m != null ? Math.round(c.dew_point_2m) + deg : '—',
+          c.dew_point_2m != null ? Math.round(adjTemp(c.dew_point_2m)) + deg : '—',
       },
       { label: 'UV', value: c.uv_index != null ? String(Math.round(c.uv_index)) : '—' },
       { label: 'Visibility', value: W.formatVis(c.visibility, units) },
@@ -634,7 +735,7 @@
           '</div><div class="hour-icon">' +
           cond.icon +
           '</div><div class="hour-temp">' +
-          Math.round(h.temperature_2m[i]) +
+          Math.round(adjTemp(h.temperature_2m[i])) +
           '°</div>' +
           windHtml +
           popHtml +
@@ -655,7 +756,16 @@
           ? d.precipitation_probability_max[i]
           : null;
       const pop = popVal != null ? popVal + '%' : '—';
-      const precip = formatPrecip(d.precipitation_sum ? d.precipitation_sum[i] : 0);
+      const precipAmt =
+        d.precipitation_sum && d.precipitation_sum[i] != null
+          ? Number(d.precipitation_sum[i])
+          : 0;
+      const precip = formatPrecip(precipAmt);
+      const precipBit =
+        precipAmt > 0 ? precip : popVal != null && popVal > 0 ? '0 ' + precipUnitLabel() : '';
+      const rainLabel = [popVal != null && popVal > 0 ? pop : '', precipBit]
+        .filter(Boolean)
+        .join(' · ');
       const uv =
         d.uv_index_max && d.uv_index_max[i] != null
           ? Math.round(d.uv_index_max[i])
@@ -690,17 +800,17 @@
         cond.icon +
         '</div>' +
         '<div class="day-pop">' +
-        (popVal != null && popVal > 0 ? pop : '') +
+        rainLabel +
         '</div>' +
         '<div class="day-wind" title="Max wind">' +
         (windMax != null ? windLabel : '') +
         '</div>' +
         '<div class="day-temps">' +
         '<span class="day-high">' +
-        Math.round(d.temperature_2m_max[i]) +
+        Math.round(adjTemp(d.temperature_2m_max[i])) +
         '°</span>' +
         '<span class="day-low">' +
-        Math.round(d.temperature_2m_min[i]) +
+        Math.round(adjTemp(d.temperature_2m_min[i])) +
         '°</span>' +
         '</div>' +
         '<span class="day-chevron">▾</span>' +
@@ -755,8 +865,217 @@
     });
   }
 
+  function hourFromIso(iso) {
+    const m = /T(\d{2})/.exec(String(iso || ''));
+    return m ? Number(m[1]) : null;
+  }
+
+  function minuteFromIso(iso) {
+    const m = /T\d{2}:(\d{2})/.exec(String(iso || ''));
+    return m ? Number(m[1]) : 0;
+  }
+
+  function hourClock(h) {
+    const ap = h < 12 ? 'AM' : 'PM';
+    const h12 = h % 12 || 12;
+    return h12 + ' ' + ap;
+  }
+
+  function hourTick(h) {
+    if (h === 0) return '12a';
+    if (h === 12) return '12p';
+    if (h < 12) return h + 'a';
+    return h - 12 + 'p';
+  }
+
+  /**
+   * Today's temperature curve. Hours come from the Open-Meteo timestamp
+   * so a city in another timezone is not shifted to the phone clock.
+   */
+  function renderDayGraph(data) {
+    const fig = document.getElementById('day-graph');
+    const svg = document.getElementById('day-graph-svg');
+    const sum = document.getElementById('day-graph-summary');
+    const title = document.getElementById('day-graph-title');
+    if (!fig || !svg) return;
+
+    const hourly = data && data.hourly;
+    let today = (data.daily && data.daily.time && data.daily.time[0]) || '';
+    if (!today && data.current && data.current.time) {
+      today = String(data.current.time).slice(0, 10);
+    }
+    const pts = [];
+    if (hourly && hourly.time && hourly.temperature_2m) {
+      for (let i = 0; i < hourly.time.length; i++) {
+        const ts = String(hourly.time[i] || '');
+        if (today && ts.slice(0, 10) !== today) continue;
+        const hour = hourFromIso(ts);
+        const temp = Number(hourly.temperature_2m[i]);
+        if (hour == null || !isFinite(temp)) continue;
+        pts.push({ hour: hour, temp: adjTemp(temp) });
+      }
+    }
+    if (pts.length < 2) {
+      fig.classList.add('hidden');
+      svg.innerHTML = '';
+      if (sum) sum.textContent = '';
+      return;
+    }
+    fig.classList.remove('hidden');
+    const unitWord = units === 'metric' ? '°C' : '°F';
+    if (title) title.textContent = 'Today’s temperature · ' + unitWord;
+
+    let lo = pts[0].temp;
+    let hi = pts[0].temp;
+    let loI = 0;
+    let hiI = 0;
+    for (let j = 1; j < pts.length; j++) {
+      if (pts[j].temp < lo) {
+        lo = pts[j].temp;
+        loI = j;
+      }
+      if (pts[j].temp > hi) {
+        hi = pts[j].temp;
+        hiI = j;
+      }
+    }
+    let yLo = lo;
+    let yHi = hi;
+    if (yHi - yLo < 1) {
+      yLo -= 1;
+      yHi += 1;
+    }
+    const padY = (yHi - yLo) * 0.18;
+    yLo -= padY;
+    yHi += padY;
+
+    const W = 360;
+    const H = 148;
+    const padL = 10;
+    const padR = 10;
+    const padT = 22;
+    const padB = 22;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+    function xAt(hour) {
+      return padL + (hour / 23) * plotW;
+    }
+    function yAt(temp) {
+      return padT + (1 - (temp - yLo) / (yHi - yLo)) * plotH;
+    }
+
+    const line = [];
+    const area = [];
+    for (let k = 0; k < pts.length; k++) {
+      const x = xAt(pts[k].hour);
+      const y = yAt(pts[k].temp);
+      line.push((k ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1));
+      area.push((k ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1));
+    }
+    const base = (padT + plotH).toFixed(1);
+    const areaD =
+      area.join(' ') +
+      ' L' +
+      xAt(pts[pts.length - 1].hour).toFixed(1) +
+      ',' +
+      base +
+      ' L' +
+      xAt(pts[0].hour).toFixed(1) +
+      ',' +
+      base +
+      ' Z';
+
+    let ticks = '';
+    [0, 6, 12, 18].forEach(function (h) {
+      const x = xAt(h);
+      ticks +=
+        '<text x="' +
+        x.toFixed(1) +
+        '" y="' +
+        (H - 6) +
+        '" text-anchor="middle" fill="#8b9bb4" font-size="11">' +
+        hourTick(h) +
+        '</text>';
+    });
+
+    function pointLabel(idx, above) {
+      const p = pts[idx];
+      const x = xAt(p.hour);
+      const y = yAt(p.temp);
+      const ly = above ? Math.max(14, y - 8) : Math.min(padT + plotH - 4, y + 14);
+      const anchor = x < 28 ? 'start' : x > W - 28 ? 'end' : 'middle';
+      return (
+        '<text x="' +
+        x.toFixed(1) +
+        '" y="' +
+        ly.toFixed(1) +
+        '" text-anchor="' +
+        anchor +
+        '" fill="#e8eef6" font-size="12" font-weight="650">' +
+        Math.round(p.temp) +
+        '°</text>'
+      );
+    }
+
+    let nowBits = '';
+    const nowIso = data.current && data.current.time;
+    if (nowIso && String(nowIso).slice(0, 10) === today) {
+      const nowH = hourFromIso(nowIso);
+      if (nowH != null) {
+        const nowX = xAt(Math.min(23, nowH + minuteFromIso(nowIso) / 60));
+        const nearest = pts.reduce(function (best, p) {
+          return Math.abs(p.hour - nowH) < Math.abs(best.hour - nowH) ? p : best;
+        }, pts[0]);
+        nowBits =
+          '<line x1="' +
+          nowX.toFixed(1) +
+          '" y1="' +
+          padT +
+          '" x2="' +
+          nowX.toFixed(1) +
+          '" y2="' +
+          (padT + plotH) +
+          '" stroke="rgba(255,255,255,0.4)" stroke-dasharray="3 3" />' +
+          '<circle cx="' +
+          nowX.toFixed(1) +
+          '" cy="' +
+          yAt(nearest.temp).toFixed(1) +
+          '" r="3.5" fill="#ffffff" />';
+      }
+    }
+
+    const hiLabel = pointLabel(hiI, true);
+    const loLabel = hiI === loI ? '' : pointLabel(loI, false);
+    svg.innerHTML =
+      '<path d="' +
+      areaD +
+      '" fill="#7ec8f8" fill-opacity="0.18"></path>' +
+      '<path d="' +
+      line.join(' ') +
+      '" fill="none" stroke="#7ec8f8" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>' +
+      nowBits +
+      hiLabel +
+      loLabel +
+      ticks;
+
+    const summary =
+      'High ' +
+      Math.round(hi) +
+      '° at ' +
+      hourClock(pts[hiI].hour) +
+      ', low ' +
+      Math.round(lo) +
+      '° at ' +
+      hourClock(pts[loI].hour) +
+      '.';
+    if (sum) sum.textContent = summary;
+    svg.setAttribute('aria-label', 'Today’s temperature. ' + summary);
+  }
+
   function renderAll(data) {
+    lastForecastData = data;
     renderCurrent(data);
+    renderDayGraph(data);
     renderNextHour(data);
     renderHourly(data);
     renderDaily(data);
@@ -769,11 +1088,17 @@
       const cond = W.codeToCondition(c.weather_code);
       const payload = JSON.stringify({
         label: (loc && loc.label) || 'GeauxWeather',
-        temp: Math.round(c.temperature_2m) + '°',
+        temp: Math.round(adjTemp(c.temperature_2m)) + '°',
         condition: cond.icon + ' ' + cond.text,
         weatherCode: c.weather_code != null ? c.weather_code : -1,
-        high: d && d.temperature_2m_max ? Math.round(d.temperature_2m_max[0]) + '°' : '—°',
-        low: d && d.temperature_2m_min ? Math.round(d.temperature_2m_min[0]) + '°' : '—°',
+        high:
+          d && d.temperature_2m_max
+            ? Math.round(adjTemp(d.temperature_2m_max[0])) + '°'
+            : '—°',
+        low:
+          d && d.temperature_2m_min
+            ? Math.round(adjTemp(d.temperature_2m_min[0])) + '°'
+            : '—°',
         units: units,
         updatedAt: Date.now(),
       });
@@ -924,49 +1249,54 @@
   }
 
   /**
-   * Header refresh:
-   * - GPS on / available → refresh current GPS as home
-   * - GPS off → refresh default city (or last home)
+   * Header refresh reloads weather for the place already set as home.
+   * GPS replaces that place only when home itself came from "Use current location".
+   * A saved city with no source (older installs) stays put.
    */
   async function refreshHome() {
     setStatus('Refreshing…');
-    try {
-      const pos = await L.getCurrentPosition();
-      let label = 'Current location';
+    const homeIsGps =
+      homeFromGps || (homeLoc && homeLoc.source === 'gps');
+    if (homeIsGps) {
       try {
-        const place = await L.reverseGeocode(pos.lat, pos.lon);
-        if (place && place.label) label = place.label;
-      } catch (_) {}
-      homeFromGps = true;
-      mapPinLoc = null;
-      await loadHomeWeather(
-        { lat: pos.lat, lon: pos.lon, label: label, source: 'gps' },
-        false,
-        { forceMapView: false }
-      );
-      setStatus('Updated from GPS', 2000);
-      return;
-    } catch (err) {
-      console.warn('GPS refresh failed, using default', err);
-      homeFromGps = false;
+        const pos = await L.getCurrentPosition();
+        let label = (homeLoc && homeLoc.label) || 'Current location';
+        try {
+          const place = await L.reverseGeocode(pos.lat, pos.lon);
+          if (place && place.label) label = place.label;
+        } catch (_) {}
+        homeFromGps = true;
+        mapPinLoc = null;
+        await loadHomeWeather(
+          { lat: pos.lat, lon: pos.lon, label: label, source: 'gps' },
+          false,
+          { forceMapView: false }
+        );
+        setStatus('Updated from GPS', 2000);
+        return;
+      } catch (err) {
+        console.warn('GPS refresh failed, keeping saved home', err);
+      }
     }
 
-    // GPS off / denied → default city or last home
-    let loc = null;
-    try {
-      loc = await L.loadDefaultLocation();
-    } catch (_) {}
-    if (!loc) loc = homeLoc;
-    if (!loc) {
+    let loc = homeLoc;
+    if (!loc || loc.lat == null) {
       try {
         loc = await L.loadSavedLocation();
       } catch (_) {}
     }
+    if (!loc || loc.lat == null) {
+      try {
+        loc = await L.loadDefaultLocation();
+      } catch (_) {}
+    }
     if (loc && loc.lat != null) {
+      if (!loc.source) loc.source = 'saved';
+      homeFromGps = loc.source === 'gps';
       await loadHomeWeather(loc, false, { forceMapView: false });
-      setStatus('Updated default location', 2000);
+      setStatus('Updated', 2000);
     } else {
-      setStatus('No default location — search or use GPS', 4000);
+      setStatus('No home location — search or use GPS', 4000);
       openSearch('home');
     }
   }

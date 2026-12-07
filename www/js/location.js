@@ -217,6 +217,7 @@
       lat: loc.lat,
       lon: loc.lon,
       label: loc.label || loc.name || 'Saved',
+      source: loc.source || '',
       savedAt: Date.now(),
     });
     var Prefs = nativePlugin('Preferences');

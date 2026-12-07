@@ -192,7 +192,7 @@ body.sky-mood-cloudy .place-card {
   filter: brightness(0.45) saturate(0.5);
 }
 .sky-mood-rain .sky-rain {
-  opacity: 0.85;
+  opacity: 0.72;
 }
 .sky-mood-rain .sky-stars,
 .sky-mood-rain .sky-moon {
@@ -213,9 +213,32 @@ body.sky-mood-rain {
 }
 body.sky-mood-rain .header,
 body.sky-mood-rain .bottom-nav {
-  background: rgba(8, 12, 20, 0.6);
+  background: rgba(8, 12, 20, 0.82);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+body.sky-mood-rain .current,
+body.sky-mood-rain .metric,
+body.sky-mood-rain .hour-card,
+body.sky-mood-rain .day-row,
+body.sky-mood-rain .day-graph,
+body.sky-mood-rain .next-hour,
+body.sky-mood-rain .hourly-wrap,
+body.sky-mood-rain .settings-group,
+body.sky-mood-rain .place-card,
+body.sky-mood-rain .sun-times,
+body.sky-mood-rain .active-alerts {
+  background: rgba(12, 16, 24, 0.9);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+body.sky-mood-rain .current,
+body.sky-mood-rain .next-hour,
+body.sky-mood-rain .hourly-wrap,
+body.sky-mood-rain .day-graph {
+  border-radius: 14px;
+  padding-left: 10px;
+  padding-right: 10px;
 }
 
 /* --- Night: deep sky + stars + soft moon --- */
@@ -418,21 +441,19 @@ body.sky-mood-default {
   to { transform: translateX(120vw); }
 }
 
-/* CSS rain — repeating linear gradients animated */
+/* Canvas raindrops (www/js/app.js). No repeating gradient — that drew as lines. */
 .sky-rain {
   opacity: 0;
-  background-image:
-    linear-gradient(160deg, transparent 30%, rgba(180, 210, 255, 0.35) 50%, transparent 70%),
-    linear-gradient(155deg, transparent 20%, rgba(160, 200, 255, 0.28) 45%, transparent 65%),
-    linear-gradient(165deg, transparent 25%, rgba(200, 220, 255, 0.22) 50%, transparent 70%);
-  background-size: 8px 18px, 11px 22px, 7px 16px;
-  background-repeat: repeat;
-  animation: rain-fall 0.55s linear infinite;
+  overflow: hidden;
   transition: opacity 0.6s ease;
 }
-@keyframes rain-fall {
-  from { background-position: 0 0, 0 0, 0 0; }
-  to { background-position: -20px 40px, 15px 50px, -10px 36px; }
+.sky-rain canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
 
 .sky-mood-default .sky-gradient {
@@ -548,6 +569,40 @@ body.sky-mood-default {
   padding: 14px 0 12px;
 }
 
+.active-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 12px 0 4px;
+  text-align: left;
+}
+.active-alerts.hidden { display: none; }
+.active-alert {
+  display: block;
+  width: 100%;
+  text-align: left;
+  color: #fff;
+  background: rgba(120, 36, 28, 0.94);
+  border: 1px solid rgba(255, 170, 150, 0.45);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font: inherit;
+}
+.active-alert.watch {
+  background: rgba(92, 68, 16, 0.94);
+  border-color: rgba(240, 193, 74, 0.55);
+}
+.active-alert-title {
+  display: block;
+  font-weight: 650;
+  margin-bottom: 2px;
+}
+.active-alert-meta {
+  display: block;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.82rem;
+}
+
 .sun-times {
   display: flex;
   justify-content: center;
@@ -644,6 +699,31 @@ body.sky-mood-default {
   min-height: 0;
   line-height: 1.3;
   padding: 0 8px;
+}
+
+/* Today's temperature curve */
+.day-graph {
+  margin: 4px 0 2px;
+  padding: 8px 8px 4px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.day-graph.hidden { display: none; }
+.day-graph-title {
+  font-size: 0.68rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 4px 2px;
+  font-weight: 600;
+}
+.day-graph-svg { display: block; width: 100%; height: auto; }
+.day-graph-summary {
+  margin: 0 4px 2px;
+  font-size: 0.78rem;
+  color: var(--text);
+  line-height: 1.35;
 }
 
 /* Metrics grid */
@@ -1360,9 +1440,10 @@ button.setting-btn:active {
 .day-pop {
   min-width: 2rem;
   width: auto;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   color: var(--accent);
   flex-shrink: 0;
+  white-space: nowrap;
 }
 .day-temps {
   flex: 1 1 auto;

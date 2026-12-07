@@ -46,6 +46,7 @@ public class MainActivity extends BridgeActivity {
         requestNotifPermissionIfNeeded();
         GeauxWeatherWidgetProvider.refreshAll(this);
         WeatherNotificationHelper.update(this);
+        WeatherRefreshHelper.schedule(this);
         if (HurricaneAlertHelper.isEnabled(this)) {
             HurricaneAlertHelper.schedule(this);
             new Thread(() -> HurricaneAlertHelper.check(this, false)).start();

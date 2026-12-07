@@ -36,7 +36,9 @@
   let checking = false;
 
   function isEnabled() {
-    return localStorage.getItem(PREF_KEY) === 'on';
+    // Missing key means on, so a new install can receive a tornado watch.
+    // An explicit "off" stays off.
+    return localStorage.getItem(PREF_KEY) !== 'off';
   }
 
   function setEnabledLocal(on) {
@@ -410,15 +412,94 @@
     return false;
   }
 
+  function alertRank(event) {
+    const e = (event || '').toLowerCase();
+    if (e.indexOf('tornado emergency') >= 0) return 0;
+    if (e.indexOf('tornado warning') >= 0) return 1;
+    if (e.indexOf('tornado watch') >= 0) return 2;
+    if (e.indexOf('severe thunderstorm warning') >= 0) return 3;
+    if (e.indexOf('severe thunderstorm watch') >= 0) return 4;
+    if (e.indexOf('flash flood') >= 0) return 5;
+    return 6;
+  }
+
+  function renderActiveAlerts(nwsAlerts) {
+    const el = document.getElementById('active-alerts');
+    if (!el) return;
+    const list = (nwsAlerts || []).slice().sort(function (a, b) {
+      return alertRank(a.event) - alertRank(b.event);
+    });
+    if (!list.length) {
+      el.classList.add('hidden');
+      el.innerHTML = '';
+      return;
+    }
+    el.classList.remove('hidden');
+    el.innerHTML = list
+      .map(function (p, i) {
+        const e = (p.event || '').toLowerCase();
+        const watch = e.indexOf('watch') >= 0;
+        const until = p.ends || p.expires || '';
+        let untilText = '';
+        if (until) {
+          try {
+            untilText =
+              'Until ' +
+              new Date(until).toLocaleString([], {
+                month: 'short',
+                day: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              });
+          } catch (_) {
+            untilText = '';
+          }
+        }
+        const meta = [p.areaDesc || '', untilText].filter(Boolean).join(' · ');
+        return (
+          '<button type="button" class="active-alert' +
+          (watch ? ' watch' : '') +
+          '" data-i="' +
+          i +
+          '">' +
+          '<span class="active-alert-title">' +
+          escapeHtml(p.event || 'Severe weather') +
+          '</span>' +
+          (meta
+            ? '<span class="active-alert-meta">' + escapeHtml(meta) + '</span>'
+            : '') +
+          '</button>'
+        );
+      })
+      .join('');
+    el.querySelectorAll('.active-alert').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const p = list[+btn.getAttribute('data-i')];
+        if (!p) return;
+        showAlertSheet({
+          kind: 'nws',
+          event: p.event || 'Severe weather',
+          headline: p.headline || p.event || '',
+          area: p.areaDesc || '',
+          severity: p.severity || '',
+          description: String(p.description || '').slice(0, 1200),
+          instruction: String(p.instruction || '').slice(0, 800),
+          ends: p.ends || p.expires || '',
+          layer: mapLayerForEvent(p.event),
+        });
+      });
+    });
+  }
+
   async function checkNow(opts) {
     opts = opts || {};
-    if (!isEnabled() && !opts.force) return { alerts: [] };
     if (checking) return { alerts: [] };
     checking = true;
     try {
       const loc = await resolveAlertLocation();
       if (!loc) {
         console.warn('Severe alerts: no home/default location');
+        renderActiveAlerts([]);
         return { alerts: [], noLocation: true };
       }
 
@@ -439,7 +520,8 @@
       }
 
       const alerts = diffAndCollect(loc, nws, tropical, { seedOnly: firstRun });
-      if (!firstRun) {
+      renderActiveAlerts(nws);
+      if (isEnabled() && !firstRun) {
         for (let i = 0; i < alerts.length; i++) {
           await notifyNative(
             alerts[i].title,
@@ -450,20 +532,22 @@
         }
       }
 
-      try {
-        if (
-          global.Capacitor &&
-          global.Capacitor.Plugins &&
-          global.Capacitor.Plugins.GeauxWeatherNative &&
-          typeof global.Capacitor.Plugins.GeauxWeatherNative
-            .checkHurricaneAlerts === 'function'
-        ) {
-          await global.Capacitor.Plugins.GeauxWeatherNative.checkHurricaneAlerts(
-            { seedOnly: firstRun }
-          );
+      if (isEnabled()) {
+        try {
+          if (
+            global.Capacitor &&
+            global.Capacitor.Plugins &&
+            global.Capacitor.Plugins.GeauxWeatherNative &&
+            typeof global.Capacitor.Plugins.GeauxWeatherNative
+              .checkHurricaneAlerts === 'function'
+          ) {
+            await global.Capacitor.Plugins.GeauxWeatherNative.checkHurricaneAlerts(
+              { seedOnly: firstRun }
+            );
+          }
+        } catch (e) {
+          /* ignore */
         }
-      } catch (e) {
-        /* ignore */
       }
 
       return {
@@ -542,9 +626,9 @@
       if (!hint) return;
       if (loc && loc.label) {
         hint.textContent =
-          'Tornado, severe thunderstorm, flash flood & nearby hurricanes for ' +
+          'Active tornado and severe alerts for ' +
           loc.label +
-          ' (home or default). Tap a notification to open the map + details.';
+          ' show on Today. This switch posts a phone notification.';
       } else {
         hint.textContent =
           'Tornado, severe thunderstorm, flash flood & nearby tropical storms for your home or default location. Set a location first.';
@@ -699,12 +783,11 @@
   function init() {
     wireSettings();
     updateHint();
-    if (isEnabled()) {
-      startPolling();
-      setTimeout(function () {
-        checkNow();
-      }, 4000);
-    }
+    // Today lists alerts that cover home even when the phone notice is off.
+    startPolling();
+    setTimeout(function () {
+      checkNow();
+    }, 2500);
     // Cold-start deep link queued before this script finished loading
     if (global.__geauxPendingSevere) {
       try {

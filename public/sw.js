@@ -1,5 +1,5 @@
 /* GeauxWeather service worker — shell offline; JS/CSS always revalidate */
-const CACHE = "geauxweather-shell-v10";
+const CACHE = "geauxweather-shell-v12";
 const SHELL = [
   "/",
   "/home-v3.html",

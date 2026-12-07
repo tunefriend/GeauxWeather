@@ -38,7 +38,7 @@
       <span class="cloud c3"></span>
       <span class="cloud c4"></span>
     </div>
-    <div class="sky-layer sky-rain"></div>
+    <div class="sky-layer sky-rain" id="sky-rain"><canvas id="rain-canvas" aria-hidden="true"></canvas></div>
     <div class="sky-layer sky-stars" id="sky-stars"></div>
     <div class="sky-layer sky-moon"></div>
     <div class="sky-layer sky-vignette"></div>
@@ -69,6 +69,7 @@
           </div>
           <div id="cond-now" class="cond-now">—</div>
           <div id="feels" class="feels">Feels —°</div>
+          <div id="active-alerts" class="active-alerts hidden" aria-live="polite"></div>
           <div class="sun-times" id="sun-times">
             <div class="sun-time">
               <span class="sun-label">Sunrise</span>
@@ -80,6 +81,11 @@
             </div>
           </div>
         </div>
+        <figure class="day-graph hidden" id="day-graph">
+          <figcaption class="day-graph-title" id="day-graph-title">Today’s temperature</figcaption>
+          <svg id="day-graph-svg" class="day-graph-svg" viewBox="0 0 360 148" role="img" aria-labelledby="day-graph-summary"></svg>
+          <p class="day-graph-summary" id="day-graph-summary"></p>
+        </figure>
         <div class="metrics" id="metrics-today"></div>
         <div class="next-hour" id="next-hour" aria-live="polite">
           <div class="next-hour-head">
@@ -172,7 +178,7 @@
           </label>
         </div>
         <p class="settings-hint muted small" id="hurricane-alerts-hint">
-          Tornado, severe thunderstorm, flash flood &amp; nearby hurricanes for your home or default location. Tap a notification to open the map and alert details.
+          Active tornado and severe alerts for your home show on Today. This switch posts a phone notification.
         </p>
         <h2 class="section-title" style="margin-top:4px">Home screen widget</h2>
         <div class="settings-group">
@@ -216,7 +222,7 @@
         </div>
         <p class="settings-hint muted small">Feedback opens email · Donate opens Liberapay · Website opens geauxweather.com</p>
         <div class="settings-group">
-          <p class="muted small" id="app-about">GeauxWeather · v1.0.16 · GPL-3.0 · Open-Meteo · No tracking</p>
+          <p class="muted small" id="app-about">GeauxWeather · v1.0.21 · GPL-3.0 · Open-Meteo · No tracking</p>
         </div>
       </section>
     </main>

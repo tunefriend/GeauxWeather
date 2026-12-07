@@ -2568,6 +2568,45 @@
     return 'cat-ts';
   }
 
+  function ringContains(lon, lat, ring) {
+    if (!ring || ring.length < 3) return false;
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0];
+      const yi = ring[i][1];
+      const xj = ring[j][0];
+      const yj = ring[j][1];
+      const intersect =
+        (yi > lat) !== (yj > lat) &&
+        lon < ((xj - xi) * (lat - yi)) / (yj - yi) + xi;
+      if (intersect) inside = !inside;
+    }
+    return inside;
+  }
+
+  function geomCovers(lat, lon, geom) {
+    if (!geom || lat == null || lon == null) return false;
+    if (geom.type === 'Polygon') {
+      return !!(
+        geom.coordinates &&
+        geom.coordinates[0] &&
+        ringContains(lon, lat, geom.coordinates[0])
+      );
+    }
+    if (geom.type === 'MultiPolygon' && geom.coordinates) {
+      for (let p = 0; p < geom.coordinates.length; p++) {
+        if (
+          geom.coordinates[p] &&
+          geom.coordinates[p][0] &&
+          ringContains(lon, lat, geom.coordinates[p][0])
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
   /** Shared: NWS convective products + Open-Meteo storm cells near pin */
   async function collectStormFeatures(origin) {
     const points = [];
@@ -2621,7 +2660,8 @@
         const c = centroidOfGeom(geom);
         if (!c) continue;
         const mi = haversineMi(origin.lat, origin.lon, c.lat, c.lon);
-        if (mi > 280) continue;
+        const coversHome = geomCovers(origin.lat, origin.lon, geom);
+        if (mi > 280 && !coversHome) continue;
         alertCount++;
         const pt = {
           lat: c.lat,
@@ -2632,6 +2672,14 @@
           detail: props.headline || props.areaDesc || '',
           strength: 3,
         };
+        if (coversHome && mi > 40) {
+          pt.lat = origin.lat;
+          pt.lon = origin.lon;
+          pt.mi = 0;
+          pt.detail = pt.detail
+            ? pt.detail + ' · Covers your location'
+            : 'Covers your location';
+        }
         if (geom && (geom.type === 'Polygon' || geom.type === 'MultiPolygon')) {
           pt.geom = geom;
           pt.style = tornadoStyle(eventName);
