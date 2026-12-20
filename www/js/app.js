@@ -24,7 +24,7 @@
   const L = window.PureSkyLocation;
   const W = window.PureSkyWeather;
   /** Keep in sync with android/app/build.gradle versionName */
-  const APP_VERSION = '1.0.21';
+  const APP_VERSION = '1.0.22';
 
   const screens = {
     today: document.getElementById('screen-today'),
@@ -53,6 +53,21 @@
   let placesRefreshing = false;
   /** Dynamic sky scenes behind the UI (Settings can disable → solid black) */
   let skyBgEnabled = localStorage.getItem('sky_bg') !== 'off';
+  const FONT_KEY = 'geauxweather_font';
+
+  function fontChoice() {
+    const v = localStorage.getItem(FONT_KEY);
+    return v === 'serif' || v === 'condensed' ? v : 'system';
+  }
+
+  function applyFont(choice) {
+    const root = document.documentElement;
+    root.classList.remove('font-serif', 'font-condensed');
+    if (choice === 'serif') root.classList.add('font-serif');
+    else if (choice === 'condensed') root.classList.add('font-condensed');
+  }
+
+  applyFont(fontChoice());
   let lastWeatherCode = null;
   let lastIsNight = false;
   let lastForecastData = null;
@@ -232,6 +247,8 @@
 
   function loadPrefs() {
     if (unitsSelect) unitsSelect.value = units;
+    const fontSelect = document.getElementById('font-choice');
+    if (fontSelect) fontSelect.value = fontChoice();
     const skyToggle = document.getElementById('sky-bg-toggle');
     if (skyToggle) skyToggle.checked = skyBgEnabled;
     const hurToggle = document.getElementById('hurricane-alerts-toggle');
@@ -251,6 +268,16 @@
       localStorage.setItem('units', units);
       if (homeLoc) loadHomeWeather(homeLoc, true);
       refreshPlacesWeather(true);
+    });
+  }
+  const fontSelect = document.getElementById('font-choice');
+  if (fontSelect) {
+    fontSelect.addEventListener('change', function () {
+      const choice = fontSelect.value === 'serif' || fontSelect.value === 'condensed'
+        ? fontSelect.value
+        : 'system';
+      localStorage.setItem(FONT_KEY, choice);
+      applyFont(choice);
     });
   }
   const skyBgToggle = document.getElementById('sky-bg-toggle');

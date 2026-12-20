@@ -54,6 +54,21 @@ html, body {
   text-size-adjust: 100%;
 }
 
+button, input, select, textarea {
+  font-family: inherit;
+}
+
+/* Settings → Font. Faces already on the phone. The widget stays on the system sans. */
+html.font-serif,
+html.font-serif body {
+  font-family: serif;
+}
+
+html.font-condensed,
+html.font-condensed body {
+  font-family: sans-serif-condensed, sans-serif;
+}
+
 #app {
   position: relative;
   z-index: 1;
