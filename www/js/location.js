@@ -127,7 +127,7 @@
       format: 'json',
       zoom: '12',
       addressdetails: '1',
-      'accept-language': 'en',
+      'accept-language': window.GWi18n ? window.GWi18n.lang() : 'en',
     });
     var res = await fetch(REVERSE_NOMINATIM + '?' + params, {
       headers: { Accept: 'application/json' },
@@ -194,7 +194,7 @@
     var params = new URLSearchParams({
       name: query.trim(),
       count: 8,
-      language: 'en',
+      language: window.GWi18n ? window.GWi18n.lang() : 'en',
       format: 'json',
     });
     var res = await fetch(GEOCODE + '?' + params);

@@ -49,9 +49,9 @@
     <header class="header">
       <div class="brand-name">GeauxWeather</div>
       <div class="location-row">
-        <button id="btn-loc" class="icon-btn header-icon" aria-label="Search location">📍</button>
+        <button id="btn-loc" class="icon-btn header-icon" data-i18n-aria="Search location" aria-label="Search location">📍</button>
         <h1 id="loc-name" class="loc-name">—</h1>
-        <button id="btn-refresh" class="icon-btn header-icon" aria-label="Refresh">↻</button>
+        <button id="btn-refresh" class="icon-btn header-icon" data-i18n-aria="Refresh" aria-label="Refresh">↻</button>
       </div>
       <div id="status" class="status" aria-live="polite"></div>
     </header>
@@ -72,112 +72,112 @@
           <div id="active-alerts" class="active-alerts hidden" aria-live="polite"></div>
           <div class="sun-times" id="sun-times">
             <div class="sun-time">
-              <span class="sun-label">Sunrise</span>
+              <span class="sun-label" data-i18n="Sunrise">Sunrise</span>
               <span class="sun-value" id="sunrise-now">—</span>
             </div>
             <div class="sun-time">
-              <span class="sun-label">Sunset</span>
+              <span class="sun-label" data-i18n="Sunset">Sunset</span>
               <span class="sun-value" id="sunset-now">—</span>
             </div>
           </div>
         </div>
         <figure class="day-graph hidden" id="day-graph">
-          <figcaption class="day-graph-title" id="day-graph-title">Today’s temperature</figcaption>
+          <figcaption class="day-graph-title" id="day-graph-title" data-i18n="Today's temperature">Today's temperature</figcaption>
           <svg id="day-graph-svg" class="day-graph-svg" viewBox="0 0 360 148" role="img" aria-labelledby="day-graph-summary"></svg>
           <p class="day-graph-summary" id="day-graph-summary"></p>
         </figure>
         <div class="metrics" id="metrics-today"></div>
         <div class="next-hour" id="next-hour" aria-live="polite">
           <div class="next-hour-head">
-            <h2 class="section-title next-hour-title">Next hour rain</h2>
+            <h2 class="section-title next-hour-title" data-i18n="Next hour rain">Next hour rain</h2>
             <span class="next-hour-summary muted small" id="next-hour-summary">—</span>
           </div>
-          <div class="next-hour-graph" id="next-hour-graph" role="img" aria-label="Precipitation chance over the next hour"></div>
+          <div class="next-hour-graph" id="next-hour-graph" role="img" data-i18n-aria="Precipitation chance over the next hour" aria-label="Precipitation chance over the next hour"></div>
           <div class="next-hour-axis">
-            <span>Now</span>
-            <span>30m</span>
-            <span>60m</span>
+            <span data-i18n="Now">Now</span>
+            <span data-i18n="30m">30m</span>
+            <span data-i18n="60m">60m</span>
           </div>
         </div>
         <div class="hourly-wrap">
-          <h2 class="section-title">Hourly</h2>
+          <h2 class="section-title" data-i18n="Hourly">Hourly</h2>
           <div id="hourly" class="hourly"></div>
         </div>
       </section>
 
       <!-- 10-Day -->
       <section id="screen-10day" class="screen">
-        <h2 class="section-title">10-Day Forecast</h2>
+        <h2 class="section-title" data-i18n="10-Day Forecast">10-Day Forecast</h2>
         <div id="daily" class="daily"></div>
       </section>
 
       <!-- Maps -->
       <section id="screen-maps" class="screen screen-maps">
         <div class="map-toolbar">
-          <button class="layer-btn active" data-layer="radar">Rain/Snow</button>
-          <button class="layer-btn" data-layer="wind">Wind</button>
-          <button class="layer-btn" data-layer="fog">Fog</button>
-          <button class="layer-btn" data-layer="rivers">Rivers</button>
-          <button class="layer-btn" data-layer="lightning">Lightning</button>
-          <button class="layer-btn" data-layer="hurricane">Hurricane</button>
-          <button class="layer-btn" data-layer="tornado">Tornado</button>
-          <button class="layer-btn" data-layer="eclipse">Eclipse</button>
-          <button type="button" id="map-recenter" class="layer-btn map-tool-btn" title="Recenter">⊙</button>
+          <button class="layer-btn active" data-layer="radar" data-i18n="Rain/Snow">Rain/Snow</button>
+          <button class="layer-btn" data-layer="wind" data-i18n="Wind">Wind</button>
+          <button class="layer-btn" data-layer="fog" data-i18n="Fog">Fog</button>
+          <button class="layer-btn" data-layer="rivers" data-i18n="Rivers">Rivers</button>
+          <button class="layer-btn" data-layer="lightning" data-i18n="Lightning">Lightning</button>
+          <button class="layer-btn" data-layer="hurricane" data-i18n="Hurricane">Hurricane</button>
+          <button class="layer-btn" data-layer="tornado" data-i18n="Tornado">Tornado</button>
+          <button class="layer-btn" data-layer="eclipse" data-i18n="Eclipse">Eclipse</button>
+          <button type="button" id="map-recenter" class="layer-btn map-tool-btn" data-i18n-title="Recenter" title="Recenter">⊙</button>
         </div>
         <div id="map" class="map-container"></div>
         <div class="map-pin-bar">
-          <span id="map-pin-hint" class="map-pin-hint">Tap map to drop a pin</span>
-          <button type="button" id="btn-save-place" class="save-place-btn" disabled>Save</button>
+          <span id="map-pin-hint" class="map-pin-hint" data-i18n="Tap map to drop a pin">Tap map to drop a pin</span>
+          <button type="button" id="btn-save-place" class="save-place-btn" data-i18n="Save" disabled>Save</button>
         </div>
         <div id="radar-controls" class="radar-controls">
-          <button type="button" id="radar-prev" class="radar-btn" aria-label="Previous">‹</button>
-          <button type="button" id="radar-play" class="radar-btn play" aria-label="Play">▶</button>
-          <button type="button" id="radar-next" class="radar-btn" aria-label="Next">›</button>
+          <button type="button" id="radar-prev" class="radar-btn" data-i18n-aria="Previous" aria-label="Previous">‹</button>
+          <button type="button" id="radar-play" class="radar-btn play" data-i18n-aria="Play" aria-label="Play">▶</button>
+          <button type="button" id="radar-next" class="radar-btn" data-i18n-aria="Next" aria-label="Next">›</button>
           <input type="range" id="radar-slider" class="radar-slider" min="0" max="0" value="0" />
           <span id="radar-time" class="radar-time">—</span>
         </div>
         <div id="rain-outlook" class="rain-outlook hidden" aria-live="polite">
           <div class="rain-outlook-head">
-            <span class="rain-outlook-title">Rain next 12h at pin</span>
-            <span class="rain-outlook-sub muted small" id="rain-outlook-sub">Open-Meteo hourly</span>
+            <span class="rain-outlook-title" data-i18n="Rain next 12h at pin">Rain next 12h at pin</span>
+            <span class="rain-outlook-sub muted small" id="rain-outlook-sub" data-i18n="Open-Meteo hourly">Open-Meteo hourly</span>
           </div>
           <div id="rain-outlook-bars" class="rain-outlook-bars"></div>
         </div>
         <div id="map-info" class="map-info hidden"></div>
-        <div class="map-legend muted small" id="map-legend">Tap map to pin · RainViewer</div>
+        <div class="map-legend muted small" id="map-legend" data-i18n="Tap map to pin · RainViewer">Tap map to pin · RainViewer</div>
       </section>
 
       <!-- Places (saved locations) -->
       <section id="screen-places" class="screen screen-places">
         <div class="places-header">
-          <h2 class="section-title places-title">Locations</h2>
-          <button type="button" id="btn-add-place" class="add-place-btn" aria-label="Add location">+</button>
+          <h2 class="section-title places-title" data-i18n="Locations">Locations</h2>
+          <button type="button" id="btn-add-place" class="add-place-btn" data-i18n-aria="Add location" aria-label="Add location">+</button>
         </div>
-        <p class="places-hint muted small">Tap to open · Hold to set default</p>
+        <p class="places-hint muted small" data-i18n="Tap to open · Hold to set default">Tap to open · Hold to set default</p>
         <div id="places-list" class="places-list"></div>
       </section>
 
       <!-- Settings -->
       <section id="screen-settings" class="screen">
-        <h2 class="section-title">Settings</h2>
+        <h2 class="section-title" data-i18n="Settings">Settings</h2>
         <div class="settings-group">
           <label class="setting-row">
-            <span>Units</span>
+            <span data-i18n="Units">Units</span>
             <select id="units">
-              <option value="imperial">°F · mph</option>
-              <option value="metric">°C · km/h</option>
+              <option value="imperial" data-i18n="°F · mph">°F · mph</option>
+              <option value="metric" data-i18n="°C · km/h">°C · km/h</option>
             </select>
           </label>
           <label class="setting-row">
-            <span>Font</span>
+            <span data-i18n="Font">Font</span>
             <select id="font-choice">
-              <option value="system">System</option>
-              <option value="serif">Serif</option>
-              <option value="condensed">Condensed</option>
+              <option value="system" data-i18n="System">System</option>
+              <option value="serif" data-i18n="Serif">Serif</option>
+              <option value="condensed" data-i18n="Condensed">Condensed</option>
             </select>
           </label>
           <label class="setting-row">
-            <span>Language</span>
+            <span data-i18n="Language">Language</span>
             <select id="lang-choice">
               <option value="en" selected>English</option>
               <option value="de">German</option>
@@ -205,60 +205,60 @@
             </select>
           </label>
           <label class="setting-row">
-            <span>Weather backgrounds</span>
+            <span data-i18n="Weather backgrounds">Weather backgrounds</span>
             <input type="checkbox" id="sky-bg-toggle" checked />
           </label>
           <label class="setting-row">
-            <span>Severe storm alerts</span>
+            <span data-i18n="Severe storm alerts">Severe storm alerts</span>
             <input type="checkbox" id="hurricane-alerts-toggle" />
           </label>
         </div>
         <p class="settings-hint muted small" id="hurricane-alerts-hint">
           Active tornado and severe alerts for your home show on Today. This switch posts a phone notification.
         </p>
-        <h2 class="section-title" style="margin-top:4px">Home screen widget</h2>
+        <h2 class="section-title" style="margin-top:4px" data-i18n="Home screen widget">Home screen widget</h2>
         <div class="settings-group">
           <label class="setting-row setting-row-stack">
             <span class="setting-label-row">
-              <span>Background opacity</span>
-              <span class="muted small" id="widget-opacity-label">Transparent</span>
+              <span data-i18n="Background opacity">Background opacity</span>
+              <span class="muted small" id="widget-opacity-label" data-i18n="Transparent">Transparent</span>
             </span>
             <input type="range" id="widget-opacity" min="0" max="100" value="0" step="5" aria-valuemin="0" aria-valuemax="100" />
           </label>
           <label class="setting-row">
-            <span>Background color</span>
+            <span data-i18n="Background color">Background color</span>
             <input type="color" id="widget-bg-color" value="#141a22" />
           </label>
           <label class="setting-row">
-            <span>Text color</span>
+            <span data-i18n="Text color">Text color</span>
             <span class="widget-text-presets">
-              <button type="button" class="widget-swatch" data-text="#ffffff" title="White" style="background:#fff"></button>
-              <button type="button" class="widget-swatch" data-text="#e8eef8" title="Light" style="background:#e8eef8"></button>
-              <button type="button" class="widget-swatch" data-text="#1a1a1a" title="Black" style="background:#1a1a1a"></button>
-              <input type="color" id="widget-text-color" value="#ffffff" title="Custom text color" />
+              <button type="button" class="widget-swatch" data-text="#ffffff" data-i18n-title="White" title="White" style="background:#fff"></button>
+              <button type="button" class="widget-swatch" data-text="#e8eef8" data-i18n-title="Light" title="Light" style="background:#e8eef8"></button>
+              <button type="button" class="widget-swatch" data-text="#1a1a1a" data-i18n-title="Black" title="Black" style="background:#1a1a1a"></button>
+              <input type="color" id="widget-text-color" value="#ffffff" data-i18n-title="Custom text color" title="Custom text color" />
             </span>
           </label>
         </div>
         <p class="settings-hint muted small">
-          Opacity 0 = fully transparent (wallpaper shows through). Re-add the widget if it does not update right away.
+          <span data-i18n="Opacity 0 = fully transparent (wallpaper shows through). Re-add the widget if it does not update right away.">Opacity 0 = fully transparent (wallpaper shows through). Re-add the widget if it does not update right away.</span>
         </p>
         <div class="settings-group">
           <button type="button" id="btn-feedback" class="setting-row setting-btn">
-            <span>Send feedback</span>
+            <span data-i18n="Send feedback">Send feedback</span>
             <span class="muted">✉</span>
           </button>
           <button type="button" id="btn-donate" class="setting-row setting-btn">
-            <span>Donate</span>
+            <span data-i18n="Donate">Donate</span>
             <span class="muted">♥</span>
           </button>
           <button type="button" id="btn-website" class="setting-row setting-btn">
-            <span>Website</span>
+            <span data-i18n="Website">Website</span>
             <span class="muted">↗</span>
           </button>
         </div>
-        <p class="settings-hint muted small">Feedback opens email · Donate opens Liberapay · Website opens geauxweather.com</p>
+        <p class="settings-hint muted small" data-i18n="Feedback opens email · Donate opens Liberapay · Website opens geauxweather.com">Feedback opens email · Donate opens Liberapay · Website opens geauxweather.com</p>
         <div class="settings-group">
-          <p class="muted small" id="app-about">GeauxWeather · v1.0.24 · GPL-3.0 · Open-Meteo · No tracking</p>
+          <p class="muted small" id="app-about">GeauxWeather · v1.0.25 · GPL-3.0 · Open-Meteo · No tracking</p>
         </div>
       </section>
     </main>
@@ -267,23 +267,23 @@
     <nav class="bottom-nav">
       <button class="nav-btn active" data-screen="today">
         <span class="nav-icon">☀</span>
-        <span class="nav-label">Today</span>
+        <span class="nav-label" data-i18n="Today">Today</span>
       </button>
       <button class="nav-btn" data-screen="10day">
         <span class="nav-icon">📅</span>
-        <span class="nav-label">10-Day</span>
+        <span class="nav-label" data-i18n="10-Day">10-Day</span>
       </button>
       <button class="nav-btn" data-screen="maps">
         <span class="nav-icon">🗺</span>
-        <span class="nav-label">Maps</span>
+        <span class="nav-label" data-i18n="Maps">Maps</span>
       </button>
       <button class="nav-btn" data-screen="places">
         <span class="nav-icon nav-icon-img"><img src="assets/gps-pin.svg" alt="" width="22" height="22" /></span>
-        <span class="nav-label">Places</span>
+        <span class="nav-label" data-i18n="Places">Places</span>
       </button>
       <button class="nav-btn" data-screen="settings">
         <span class="nav-icon">⚙</span>
-        <span class="nav-label">Settings</span>
+        <span class="nav-label" data-i18n="Settings">Settings</span>
       </button>
     </nav>
   </div>
@@ -292,14 +292,16 @@
   <div id="search-overlay" class="overlay hidden">
     <div class="overlay-inner">
       <div class="search-bar">
-        <input id="search-input" type="search" placeholder="City or place…" autocomplete="off" />
+        <input id="search-input" type="search" data-i18n-placeholder="City or place…" placeholder="City or place…" autocomplete="off" />
         <button id="search-close" class="icon-btn">✕</button>
       </div>
       <div id="search-results" class="search-results"></div>
-      <button id="btn-use-gps" class="gps-btn">Use current location (set home)</button>
+      <button id="btn-use-gps" class="gps-btn" data-i18n="Use current location (set home)">Use current location (set home)</button>
     </div>
   </div>
 
+  <script src="js/i18n.js"></script>
+  <script src="js/i18n-packs.js"></script>
   <script src="lib/leaflet/leaflet.js"></script>
   <script src="js/location.js"></script>
   <script src="js/weather.js"></script>

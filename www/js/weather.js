@@ -25,27 +25,31 @@
   const AQ_BASE = 'https://air-quality-api.open-meteo.com/v1/air-quality';
 
   /** US EPA AQI bands */
+  function phrase(text) {
+    return window.GWi18n ? window.GWi18n.t(text) : text;
+  }
+
   function usAqiLabel(aqi) {
     const n = Number(aqi);
     if (isNaN(n)) return { text: '—', key: 'unknown' };
-    if (n <= 50) return { text: 'Good', key: 'good' };
-    if (n <= 100) return { text: 'Moderate', key: 'moderate' };
-    if (n <= 150) return { text: 'Unhealthy (sensitive)', key: 'usg' };
-    if (n <= 200) return { text: 'Unhealthy', key: 'unhealthy' };
-    if (n <= 300) return { text: 'Very unhealthy', key: 'very' };
-    return { text: 'Hazardous', key: 'hazardous' };
+    if (n <= 50) return { text: phrase('Good'), key: 'good' };
+    if (n <= 100) return { text: phrase('Moderate'), key: 'moderate' };
+    if (n <= 150) return { text: phrase('Unhealthy (sensitive)'), key: 'usg' };
+    if (n <= 200) return { text: phrase('Unhealthy'), key: 'unhealthy' };
+    if (n <= 300) return { text: phrase('Very unhealthy'), key: 'very' };
+    return { text: phrase('Hazardous'), key: 'hazardous' };
   }
 
   /** European AQI bands (EEA) */
   function euAqiLabel(aqi) {
     const n = Number(aqi);
     if (isNaN(n)) return { text: '—', key: 'unknown' };
-    if (n <= 20) return { text: 'Good', key: 'good' };
-    if (n <= 40) return { text: 'Fair', key: 'good' };
-    if (n <= 60) return { text: 'Moderate', key: 'moderate' };
-    if (n <= 80) return { text: 'Poor', key: 'usg' };
-    if (n <= 100) return { text: 'Very poor', key: 'unhealthy' };
-    return { text: 'Extremely poor', key: 'hazardous' };
+    if (n <= 20) return { text: phrase('Good'), key: 'good' };
+    if (n <= 40) return { text: phrase('Fair'), key: 'good' };
+    if (n <= 60) return { text: phrase('Moderate'), key: 'moderate' };
+    if (n <= 80) return { text: phrase('Poor'), key: 'usg' };
+    if (n <= 100) return { text: phrase('Very poor'), key: 'unhealthy' };
+    return { text: phrase('Extremely poor'), key: 'hazardous' };
   }
 
   async function fetchAirQuality(lat, lon) {
@@ -153,11 +157,13 @@
       96: { text: 'T-storm + hail', icon: '⛈' },
       99: { text: 'T-storm + heavy hail', icon: '⛈' },
     };
-    return map[code] || { text: '—', icon: '☁️' };
+    const row = map[code] || { text: '—', icon: '☁️' };
+    return { text: phrase(row.text), icon: row.icon };
   }
 
   function windDir(deg) {
     if (deg == null) return '';
+    if (window.GWi18n && window.GWi18n.compass) return window.GWi18n.compass(deg);
     const dirs = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
     return dirs[Math.round(deg / 45) % 8];
   }

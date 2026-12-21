@@ -24,6 +24,12 @@
  * Drop-pin to pick location; view is not force-reset while exploring
  */
 (function (global) {
+  function tr(key, vars) {
+    return global.GWi18n ? global.GWi18n.t(key, vars) : key;
+  }
+  function uiLocale() {
+    return global.GWi18n ? global.GWi18n.locale() : undefined;
+  }
   let map = null;
   let baseLayer = null;
   let radarFront = null;
@@ -195,7 +201,7 @@
     lastLoc = loc;
     // Move marker only — keep current pan/zoom so user stays where they tapped
     setLocation(loc, { forceView: false });
-    updatePinHint('Finding nearest city…');
+    updatePinHint(tr('Finding nearest city…'));
     if (typeof pinDropHandler === 'function') {
       pinDropHandler(loc, meta);
     }
@@ -218,7 +224,7 @@
 
   function updatePinHint(text) {
     const el = $('map-pin-hint');
-    if (el) el.textContent = text || 'Tap map to drop a pin';
+    if (el) el.textContent = text || tr('Tap map to drop a pin');
   }
 
   function setForecast(data) {
@@ -310,7 +316,7 @@
 
     if (playBtn) {
       playBtn.textContent = playing ? '❚❚' : '▶';
-      playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+      playBtn.setAttribute('aria-label', playing ? tr('Pause') : tr('Play'));
       playBtn.classList.toggle('playing', playing);
     }
 
@@ -318,12 +324,12 @@
       const t = new Date(radarFrames[frameIndex].time * 1000);
       const tag =
         frameIndex >= radarPastCount
-          ? ' · forecast'
+          ? tr(' · forecast')
           : frameIndex === radarPastCount - 1
-            ? ' · now'
+            ? tr(' · now')
             : '';
       timeEl.textContent =
-        t.toLocaleString([], {
+        t.toLocaleString(uiLocale(), {
           month: 'short',
           day: 'numeric',
           hour: 'numeric',
@@ -344,13 +350,15 @@
       ) {
         const nc = Math.max(0, radarFrames.length - radarPastCount);
         legend.textContent = playing
-          ? 'Playing radar · ' +
-            (nc
-              ? radarPastCount + ' past + ' + nc + ' nowcast'
-              : '~2h observed · RainViewer')
+          ? nc
+            ? tr('Playing radar · {past} past + {nc} nowcast', {
+                past: radarPastCount,
+                nc: nc,
+              })
+            : tr('Playing radar · ~2h observed · RainViewer')
           : nc
-            ? 'Rain/snow · past + short nowcast · RainViewer'
-            : 'Rain/snow · ~2h observed (nowcast often empty) · see 12h bars';
+            ? tr('Rain/snow · past + short nowcast · RainViewer')
+            : tr('Rain/snow · ~2h observed (nowcast often empty) · see 12h bars');
       }
     }
   }
@@ -427,7 +435,7 @@
     } catch (err) {
       console.warn('Radar load failed', err);
       const legend = $('map-legend');
-      if (legend) legend.textContent = 'Radar unavailable (offline?)';
+      if (legend) legend.textContent = tr('Radar unavailable (offline?)');
     }
   }
 
@@ -441,7 +449,7 @@
     if (!origin || origin.lat == null || origin.lon == null) {
       box.classList.remove('hidden');
       bars.innerHTML =
-        '<p class="muted small" style="margin:0">Drop a pin or set weather location for the 12h rain outlook.</p>';
+        '<p class="muted small" style="margin:0">' + tr('Drop a pin or set weather location for the 12h rain outlook.') + '</p>';
       return;
     }
     const myId = ++rainOutlookFetchId;
@@ -469,7 +477,7 @@
       const prob = (json.hourly && json.hourly.precipitation_probability) || [];
       const n = Math.min(12, times.length, precip.length);
       if (!n) {
-        bars.innerHTML = '<p class="muted small" style="margin:0">No hourly rain data</p>';
+        bars.innerHTML = '<p class="muted small" style="margin:0">' + tr('No hourly rain data') + '</p>';
         return;
       }
       let maxP = 0;
@@ -490,11 +498,11 @@
               ? 'is-wet'
               : '';
         const t = new Date(times[i]);
-        const label = t.toLocaleTimeString([], { hour: 'numeric' });
+        const label = t.toLocaleTimeString(uiLocale(), { hour: 'numeric' });
         const tip =
           label +
           ' · ' +
-          (p > 0 ? p.toFixed(units === 'metric' ? 1 : 2) + ' ' + precipUnit : 'dry') +
+          (p > 0 ? p.toFixed(units === 'metric' ? 1 : 2) + ' ' + precipUnit : tr('dry')) +
           (pr != null ? ' · ' + Math.round(pr) + '%' : '');
         html +=
           '<div class="rain-hour" title="' +
@@ -511,15 +519,15 @@
       }
       bars.innerHTML = html;
       if (sub) {
-        sub.textContent =
-          'Model forecast · not radar animation · ' +
-          (origin.label || 'pin');
+        sub.textContent = tr('Model forecast · not radar animation · {place}', {
+          place: origin.label || tr('pin'),
+        });
       }
     } catch (err) {
       console.warn('Rain outlook failed', err);
       if (myId !== rainOutlookFetchId) return;
       bars.innerHTML =
-        '<p class="muted small" style="margin:0">Could not load 12h rain outlook</p>';
+        '<p class="muted small" style="margin:0">' + tr('Could not load 12h rain outlook') + '</p>';
     }
   }
 
@@ -937,7 +945,7 @@
     const legend = $('map-legend');
     const units = windUnits();
     const windApiUnit = units === 'metric' ? 'kmh' : 'mph';
-    if (legend) legend.textContent = 'Loading wind…';
+    if (legend) legend.textContent = tr('Loading wind…');
 
     try {
       const bounds = m.getBounds().pad(0.05);
@@ -1006,7 +1014,7 @@
         // Same color breakpoints as mph, labels in active units
         if (units === 'metric') {
           legend.innerHTML =
-            'Wind · Open-Meteo · ' +
+            tr('Wind · Open-Meteo') + ' · ' +
             '<span class="wind-legend-scale">' +
             swatch('#7ec8e3', '<8') +
             swatch('#5b9fd4', '16') +
@@ -1016,7 +1024,7 @@
             ' km/h</span>';
         } else {
           legend.innerHTML =
-            'Wind · Open-Meteo · ' +
+            tr('Wind · Open-Meteo') + ' · ' +
             '<span class="wind-legend-scale">' +
             swatch('#7ec8e3', '<5') +
             swatch('#5b9fd4', '10') +
@@ -1029,7 +1037,7 @@
     } catch (err) {
       console.warn('Wind field failed', err);
       if (myId !== windFetchId) return;
-      if (legend) legend.textContent = 'Wind unavailable (offline?)';
+      if (legend) legend.textContent = tr('Wind unavailable (offline?)');
       showDataOverlay('wind');
     }
   }
@@ -1062,7 +1070,7 @@
       : '';
     el.classList.remove('hidden');
     el.innerHTML =
-      '<div class="map-info-title">Wind at pin</div>' +
+      '<div class="map-info-title">' + tr('Wind at pin') + '</div>' +
       '<div class="map-info-value">' +
       Math.round(speed) +
       ' ' +
@@ -1070,7 +1078,7 @@
       ' ' +
       dir +
       '</div>' +
-      '<p class="muted small">Arrows show field · particles show flow</p>';
+      '<p class="muted small">' + tr('Arrows show field · particles show flow') + '</p>';
   }
 
   // ─── Hurricane (NHC) ────────────────────────────────────────────────────
@@ -1079,23 +1087,23 @@
     const cls = (classification || '').toUpperCase();
     const kt = parseInt(intensityKt, 10) || 0;
     if (cls === 'HU' || cls === 'MH') {
-      if (kt >= 137) return { label: 'Cat 5 Hurricane', css: 'cat-mh', emoji: '🌀' };
-      if (kt >= 113) return { label: 'Cat 4 Hurricane', css: 'cat-mh', emoji: '🌀' };
-      if (kt >= 96) return { label: 'Cat 3 Hurricane', css: 'cat-hu', emoji: '🌀' };
-      if (kt >= 83) return { label: 'Cat 2 Hurricane', css: 'cat-hu', emoji: '🌀' };
-      if (kt >= 64) return { label: 'Cat 1 Hurricane', css: 'cat-hu', emoji: '🌀' };
-      return { label: 'Hurricane', css: 'cat-hu', emoji: '🌀' };
+      if (kt >= 137) return { label: tr('Cat 5 Hurricane'), css: 'cat-mh', emoji: '🌀' };
+      if (kt >= 113) return { label: tr('Cat 4 Hurricane'), css: 'cat-mh', emoji: '🌀' };
+      if (kt >= 96) return { label: tr('Cat 3 Hurricane'), css: 'cat-hu', emoji: '🌀' };
+      if (kt >= 83) return { label: tr('Cat 2 Hurricane'), css: 'cat-hu', emoji: '🌀' };
+      if (kt >= 64) return { label: tr('Cat 1 Hurricane'), css: 'cat-hu', emoji: '🌀' };
+      return { label: tr('Hurricane'), css: 'cat-hu', emoji: '🌀' };
     }
     if (cls === 'TS' || kt >= 34) {
-      return { label: 'Tropical Storm', css: 'cat-ts', emoji: '🌧' };
+      return { label: tr('Tropical Storm'), css: 'cat-ts', emoji: '🌧' };
     }
     if (cls === 'TD' || cls === 'SD' || cls === 'SS') {
-      return { label: 'Tropical Depression', css: '', emoji: '☁' };
+      return { label: tr('Tropical Depression'), css: '', emoji: '☁' };
     }
     if (cls === 'PTC' || cls === 'PC') {
-      return { label: 'Post-Tropical', css: '', emoji: '🌫' };
+      return { label: tr('Post-Tropical'), css: '', emoji: '🌫' };
     }
-    return { label: classification || 'Storm', css: '', emoji: '🌀' };
+    return { label: classification || tr('Storm'), css: '', emoji: '🌀' };
   }
 
   function clearHurricane() {
@@ -1112,10 +1120,10 @@
     const myId = ++hurricaneFetchId;
     const legend = $('map-legend');
     const info = $('map-info');
-    if (legend) legend.textContent = 'Loading storms · NHC…';
+    if (legend) legend.textContent = tr('Loading storms · NHC…');
     if (info) {
       info.classList.remove('hidden');
-      info.innerHTML = '<p class="muted">Fetching active tropical cyclones…</p>';
+      info.innerHTML = '<p class="muted">' + tr('Fetching active tropical cyclones…') + '</p>';
     }
 
     try {
@@ -1144,11 +1152,11 @@
       if (!storms.length) {
         if (info) {
           info.innerHTML =
-            '<div class="map-info-title">Active storms</div>' +
-            '<div class="map-info-value" style="font-size:1.05rem">None right now</div>' +
-            '<p class="muted small">No tropical cyclones in NHC advisories</p>';
+            '<div class="map-info-title">' + tr('Active storms') + '</div>' +
+            '<div class="map-info-value" style="font-size:1.05rem">' + tr('None right now') + '</div>' +
+            '<p class="muted small">' + tr('No tropical cyclones in NHC advisories') + '</p>';
         }
-        if (legend) legend.textContent = 'Hurricane · NHC · All clear';
+        if (legend) legend.textContent = tr('Hurricane · NHC · All clear');
         // Wide Atlantic/EP view for context
         if (!userExploring) {
           m.setView([20, -70], 3, { animate: true });
@@ -1211,12 +1219,10 @@
           ' kt · ' +
           escapeHtml(String(s.pressure || '—')) +
           ' mb</div>' +
-          '<div class="storm-popup-meta">Adv #' +
-          escapeHtml(String(advNum)) +
-          ' · Moving ' +
-          escapeHtml(String(dir)) +
-          ' at ' +
-          escapeHtml(String(speed)) +
+          '<div class="storm-popup-meta">' +
+          escapeHtml(tr('Adv #{n}', { n: advNum })) +
+          ' · ' +
+          escapeHtml(tr('Moving {dir} at {speed}', { dir: dir, speed: speed })) +
           '</div>' +
           '<div class="storm-popup-meta">' +
           escapeHtml(s.latitude || '') +
@@ -1226,7 +1232,7 @@
           '<div class="storm-popup-meta" style="margin-top:6px">' +
           '<a href="' +
           escapeHtml(advisory) +
-          '" target="_blank" rel="noopener">NHC advisory</a></div>';
+          '" target="_blank" rel="noopener">' + tr('NHC advisory') + '</a></div>';
 
         const mk = L.marker([lat, lon], { icon: icon, zIndexOffset: 500 });
         mk.bindPopup(html, { maxWidth: 260 });
@@ -1250,7 +1256,7 @@
           }
         }
         if (legend) {
-          legend.textContent = 'Cone · track · past path · NHC';
+          legend.textContent = tr('Cone · track · past path · NHC');
         }
       });
 
@@ -1265,26 +1271,26 @@
 
       if (info) {
         info.innerHTML =
-          '<div class="map-info-title">Active storms</div>' +
+          '<div class="map-info-title">' + tr('Active storms') + '</div>' +
           '<div class="map-info-value" style="font-size:1.05rem">' +
           storms.length +
           ' · ' +
           escapeHtml(names.join(', ')) +
           '</div>' +
-          '<p class="muted small">Cone + forecast track · tap storm · NHC</p>';
+          '<p class="muted small">' + tr('Cone + forecast track · tap storm · NHC') + '</p>';
       }
-      if (legend) legend.textContent = 'Loading cone/track · NHC…';
+      if (legend) legend.textContent = tr('Loading cone/track · NHC…');
     } catch (err) {
       console.warn('Hurricane load failed', err);
       if (info) {
         info.innerHTML =
-          '<div class="map-info-title">Hurricane</div>' +
-          '<p class="muted">Could not load NHC data</p>' +
+          '<div class="map-info-title">' + tr('Hurricane') + '</div>' +
+          '<p class="muted">' + tr('Could not load NHC data') + '</p>' +
           '<p class="muted small">' +
           escapeHtml(String((err && err.message) || err || '')) +
           '</p>';
       }
-      if (legend) legend.textContent = 'Hurricane unavailable';
+      if (legend) legend.textContent = tr('Hurricane unavailable');
     }
   }
 
@@ -1463,7 +1469,7 @@
     if (!iso) return '—';
     try {
       const d = new Date(iso);
-      return d.toLocaleString([], {
+      return d.toLocaleString(uiLocale(), {
         month: 'short',
         day: 'numeric',
         hour: 'numeric',
@@ -1480,10 +1486,10 @@
     const myId = ++tornadoFetchId;
     const legend = $('map-legend');
     const info = $('map-info');
-    if (legend) legend.textContent = 'Loading alerts · NWS…';
+    if (legend) legend.textContent = tr('Loading alerts · NWS…');
     if (info) {
       info.classList.remove('hidden');
-      info.innerHTML = '<p class="muted">Fetching tornado &amp; severe alerts…</p>';
+      info.innerHTML = '<p class="muted">' + tr('Fetching tornado & severe alerts…') + '</p>';
     }
 
     try {
@@ -1556,8 +1562,8 @@
           (severity
             ? '<div class="storm-popup-meta">' + escapeHtml(severity) + '</div>'
             : '') +
-          '<div class="storm-popup-meta">Until ' +
-          escapeHtml(ends) +
+          '<div class="storm-popup-meta">' +
+          escapeHtml(tr('Until {time}', { time: ends })) +
           '</div>' +
           (headline
             ? '<div class="storm-popup-meta" style="margin-top:6px">' +
@@ -1609,11 +1615,11 @@
       if (!features.length) {
         if (info) {
           info.innerHTML =
-            '<div class="map-info-title">Tornado &amp; severe</div>' +
-            '<div class="map-info-value" style="font-size:1.05rem">All clear</div>' +
-            '<p class="muted small">No active tornado or severe thunderstorm alerts (NWS)</p>';
+            '<div class="map-info-title">' + tr('Tornado & severe') + '</div>' +
+            '<div class="map-info-value" style="font-size:1.05rem">' + tr('All clear') + '</div>' +
+            '<p class="muted small">' + tr('No active tornado or severe thunderstorm alerts (NWS)') + '</p>';
         }
-        if (legend) legend.textContent = 'Tornado · NWS · All clear';
+        if (legend) legend.textContent = tr('Tornado · NWS · All clear');
         // CONUS overview
         if (!userExploring) {
           m.setView([39.5, -98.35], 4, { animate: true });
@@ -1632,37 +1638,37 @@
 
       if (info) {
         const parts = [];
-        if (counts.torEmerg) parts.push(counts.torEmerg + ' emergency');
-        if (counts.torWarn) parts.push(counts.torWarn + ' TOR warn');
-        if (counts.torWatch) parts.push(counts.torWatch + ' TOR watch');
-        if (counts.svrWarn) parts.push(counts.svrWarn + ' SVR warn');
-        if (counts.svrWatch) parts.push(counts.svrWatch + ' SVR watch');
+        if (counts.torEmerg) parts.push(tr('{n} emergency', { n: counts.torEmerg }));
+        if (counts.torWarn) parts.push(tr('{n} TOR warn', { n: counts.torWarn }));
+        if (counts.torWatch) parts.push(tr('{n} TOR watch', { n: counts.torWatch }));
+        if (counts.svrWarn) parts.push(tr('{n} SVR warn', { n: counts.svrWarn }));
+        if (counts.svrWatch) parts.push(tr('{n} SVR watch', { n: counts.svrWatch }));
         info.innerHTML =
-          '<div class="map-info-title">Active alerts</div>' +
+          '<div class="map-info-title">' + tr('Active alerts') + '</div>' +
           '<div class="map-info-value" style="font-size:1.05rem">' +
           features.length +
-          (torTotal ? ' · ' + torTotal + ' tornado' : '') +
-          (svrTotal ? ' · ' + svrTotal + ' severe' : '') +
+          (torTotal ? ' · ' + tr('{n} tornado', { n: torTotal }) : '') +
+          (svrTotal ? ' · ' + tr('{n} severe', { n: svrTotal }) : '') +
           '</div>' +
           '<p class="muted small">' +
-          escapeHtml(parts.join(' · ') || 'Tap polygons for details') +
+          escapeHtml(parts.join(' · ') || tr('Tap polygons for details')) +
           ' · NWS</p>';
       }
       if (legend) {
         legend.textContent =
-          'Red TOR warn · Yellow TOR watch · Orange SVR · NWS';
+          tr('Red TOR warn · Yellow TOR watch · Orange SVR · NWS');
       }
     } catch (err) {
       console.warn('Tornado load failed', err);
       if (info) {
         info.innerHTML =
-          '<div class="map-info-title">Tornado</div>' +
-          '<p class="muted">Could not load NWS alerts</p>' +
+          '<div class="map-info-title">' + tr('Tornado') + '</div>' +
+          '<p class="muted">' + tr('Could not load NWS alerts') + '</p>' +
           '<p class="muted small">' +
           escapeHtml(String((err && err.message) || err || '')) +
           '</p>';
       }
-      if (legend) legend.textContent = 'Tornado unavailable';
+      if (legend) legend.textContent = tr('Tornado unavailable');
     }
   }
 
@@ -1674,7 +1680,7 @@
     el.classList.remove('hidden');
 
     if (!lastForecast || !lastForecast.current) {
-      el.innerHTML = '<p class="muted">Load a location first</p>';
+      el.innerHTML = '<p class="muted">' + tr('Load a location first') + '</p>';
       return;
     }
     const c = lastForecast.current;
@@ -1686,7 +1692,7 @@
         ? global.PureSkyWeather.windDir(c.wind_direction_10m)
         : '';
       el.innerHTML =
-        '<div class="map-info-title">Wind</div>' +
+        '<div class="map-info-title">' + tr('Wind') + '</div>' +
         '<div class="map-info-value">' +
         Math.round(c.wind_speed_10m) +
         ' ' +
@@ -1694,21 +1700,21 @@
         ' ' +
         dir +
         '</div>' +
-        '<p class="muted small">At selected location</p>';
-      if ($('map-legend')) $('map-legend').textContent = 'Wind · Open-Meteo';
+        '<p class="muted small">' + tr('At selected location') + '</p>';
+      if ($('map-legend')) $('map-legend').textContent = tr('Wind · Open-Meteo');
     } else if (kind === 'fog') {
       const vis = global.PureSkyWeather
         ? global.PureSkyWeather.formatVis(c.visibility, units)
         : '—';
       const foggy = c.visibility != null && c.visibility < 1000;
       el.innerHTML =
-        '<div class="map-info-title">Visibility / Fog</div>' +
+        '<div class="map-info-title">' + tr('Visibility / Fog') + '</div>' +
         '<div class="map-info-value">' +
         vis +
-        (foggy ? ' · fog likely' : '') +
+        (foggy ? ' · ' + tr('fog likely') : '') +
         '</div>' +
-        '<p class="muted small">At selected location</p>';
-      if ($('map-legend')) $('map-legend').textContent = 'Visibility · Open-Meteo';
+        '<p class="muted small">' + tr('At selected location') + '</p>';
+      if ($('map-legend')) $('map-legend').textContent = tr('Visibility · Open-Meteo');
     }
   }
 
@@ -1744,7 +1750,7 @@
   function formatEclipseDate(iso) {
     try {
       const d = new Date(iso + 'T12:00:00Z');
-      return d.toLocaleDateString([], {
+      return d.toLocaleDateString(uiLocale(), {
         weekday: 'short',
         year: 'numeric',
         month: 'short',
@@ -1869,8 +1875,8 @@
       info.classList.remove('hidden');
       if (!sel) {
         info.innerHTML =
-          '<div class="map-info-title">Eclipse</div>' +
-          '<p class="muted">No eclipse data in catalog</p>';
+          '<div class="map-info-title">' + tr('Eclipse') + '</div>' +
+          '<p class="muted">' + tr('No eclipse data in catalog') + '</p>';
       } else {
         let chips = '';
         for (let i = 0; i < catalog.length; i++) {
@@ -1886,13 +1892,13 @@
             '</button>';
         }
         info.innerHTML =
-          '<div class="map-info-title">Solar eclipse tracker</div>' +
+          '<div class="map-info-title">' + tr('Solar eclipse tracker') + '</div>' +
           '<div class="map-info-value" style="font-size:1.05rem">' +
           escapeHtml(sel.name) +
           '</div>' +
           '<p class="muted small">' +
           escapeHtml(formatEclipseDate(sel.date)) +
-          ' · colored band = path of totality</p>' +
+          ' · ' + tr('colored band = path of totality') + '</p>' +
           '<p class="muted small">' +
           escapeHtml(sel.description || '') +
           '</p>' +
@@ -1902,10 +1908,10 @@
           (sel.nasa
             ? '<p class="muted small" style="margin-top:8px"><a href="' +
               escapeHtml(sel.nasa) +
-              '" target="_blank" rel="noopener">NASA map (exact times)</a></p>'
+              '" target="_blank" rel="noopener">' + tr('NASA map (exact times)') + '</a></p>'
             : '') +
-          '<p class="muted small">Never look at the Sun without certified eclipse glasses.' +
-          (drawn ? '' : ' (path failed to draw — try another date)') +
+          '<p class="muted small">' + tr('Never look at the Sun without certified eclipse glasses.') +
+          (drawn ? '' : ' ' + tr('(path failed to draw — try another date)')) +
           '</p>';
 
         info.querySelectorAll('.eclipse-pick').forEach(function (btn) {
@@ -1917,8 +1923,8 @@
     }
     if (legend) {
       legend.textContent = drawn
-        ? 'Colored band = path of totality · white dashed = centerline'
-        : 'Eclipse path not drawn — try another date chip';
+        ? tr('Colored band = path of totality · white dashed = centerline')
+        : tr('Eclipse path not drawn — try another date chip');
     }
   }
 
@@ -1928,10 +1934,10 @@
     const myId = ++eclipseFetchId;
     const legend = $('map-legend');
     const info = $('map-info');
-    if (legend) legend.textContent = 'Loading eclipse paths…';
+    if (legend) legend.textContent = tr('Loading eclipse paths…');
     if (info) {
       info.classList.remove('hidden');
-      info.innerHTML = '<p class="muted">Loading solar eclipse tracker…</p>';
+      info.innerHTML = '<p class="muted">' + tr('Loading solar eclipse tracker…') + '</p>';
     }
 
     try {
@@ -1946,13 +1952,13 @@
       console.warn('Eclipse load failed', err);
       if (info) {
         info.innerHTML =
-          '<div class="map-info-title">Eclipse</div>' +
-          '<p class="muted">Could not load eclipse paths</p>' +
+          '<div class="map-info-title">' + tr('Eclipse') + '</div>' +
+          '<p class="muted">' + tr('Could not load eclipse paths') + '</p>' +
           '<p class="muted small">' +
           escapeHtml(String((err && err.message) || err || '')) +
           '</p>';
       }
-      if (legend) legend.textContent = 'Eclipse data unavailable';
+      if (legend) legend.textContent = tr('Eclipse data unavailable');
     }
   }
 
@@ -2009,7 +2015,7 @@
    */
   function riverTrend(samples) {
     if (!samples || samples.length < 2) {
-      return { key: 'unknown', label: 'Trend unknown', arrow: '·', delta: null };
+      return { key: 'unknown', label: tr('Trend unknown'), arrow: '·', delta: null };
     }
     const last = samples[samples.length - 1];
     // Prefer ~6h change; fall back to oldest sample in series
@@ -2028,37 +2034,35 @@
     if (delta >= 0.15) {
       return {
         key: 'rising',
-        label: 'Rising',
+        label: tr('Rising'),
         arrow: '↑',
         delta: delta,
         detail:
-          '+' +
-          Math.abs(delta).toFixed(2) +
-          ' ft in ~' +
-          Math.round(hours) +
-          'h',
+          tr('+{ft} ft in ~{h}h', {
+            ft: Math.abs(delta).toFixed(2),
+            h: Math.round(hours),
+          }),
       };
     }
     if (delta <= -0.15) {
       return {
         key: 'falling',
-        label: 'Falling',
+        label: tr('Falling'),
         arrow: '↓',
         delta: delta,
         detail:
-          '−' +
-          Math.abs(delta).toFixed(2) +
-          ' ft in ~' +
-          Math.round(hours) +
-          'h',
+          tr('−{ft} ft in ~{h}h', {
+            ft: Math.abs(delta).toFixed(2),
+            h: Math.round(hours),
+          }),
       };
     }
     return {
       key: 'steady',
-      label: 'Steady',
+      label: tr('Steady'),
       arrow: '→',
       delta: delta,
-      detail: 'Little change (~' + Math.round(hours) + 'h)',
+      detail: tr('Little change (~{h}h)', { h: Math.round(hours) }),
     };
   }
 
@@ -2068,39 +2072,39 @@
    */
   function riverLevelStatus(stage, floodFt, samples) {
     if (stage == null || isNaN(stage)) {
-      return { key: 'unknown', label: 'Level unknown', color: '#8b9bb4' };
+      return { key: 'unknown', label: tr('Level unknown'), color: '#8b9bb4' };
     }
     if (floodFt != null && !isNaN(floodFt)) {
       const ratio = stage / floodFt;
       if (stage >= floodFt) {
         return {
           key: 'flood',
-          label: 'At/above flood stage',
+          label: tr('At/above flood stage'),
           color: '#e85d4c',
-          detail: floodFt + ' ft flood stage',
+          detail: tr('{ft} ft flood stage', { ft: floodFt }),
         };
       }
       if (ratio >= 0.85) {
         return {
           key: 'high',
-          label: 'High',
+          label: tr('High'),
           color: '#f0c14a',
-          detail: Math.round(ratio * 100) + '% of flood stage',
+          detail: tr('{n}% of flood stage', { n: Math.round(ratio * 100) }),
         };
       }
       if (ratio <= 0.4) {
         return {
           key: 'low',
-          label: 'Low',
+          label: tr('Low'),
           color: '#5b9fd4',
-          detail: Math.round(ratio * 100) + '% of flood stage',
+          detail: tr('{n}% of flood stage', { n: Math.round(ratio * 100) }),
         };
       }
       return {
         key: 'normal',
-        label: 'Near normal',
+        label: tr('Near normal'),
         color: '#3dcc8c',
-        detail: Math.round(ratio * 100) + '% of flood stage',
+        detail: tr('{n}% of flood stage', { n: Math.round(ratio * 100) }),
       };
     }
     // No flood stage: use last few days min/max
@@ -2115,36 +2119,36 @@
       if (span < 0.2) {
         return {
           key: 'normal',
-          label: 'Near normal',
+          label: tr('Near normal'),
           color: '#3dcc8c',
-          detail: 'Little range lately',
+          detail: tr('Little range lately'),
         };
       }
       const p = (stage - min) / span;
       if (p <= 0.25) {
         return {
           key: 'low',
-          label: 'Low (recent range)',
+          label: tr('Low (recent range)'),
           color: '#5b9fd4',
-          detail: 'Toward recent low',
+          detail: tr('Toward recent low'),
         };
       }
       if (p >= 0.75) {
         return {
           key: 'high',
-          label: 'High (recent range)',
+          label: tr('High (recent range)'),
           color: '#f0c14a',
-          detail: 'Toward recent high',
+          detail: tr('Toward recent high'),
         };
       }
       return {
         key: 'normal',
-        label: 'Mid-range',
+        label: tr('Mid-range'),
         color: '#3dcc8c',
-        detail: 'Within recent range',
+        detail: tr('Within recent range'),
       };
     }
-    return { key: 'unknown', label: 'Level unknown', color: '#8b9bb4' };
+    return { key: 'unknown', label: tr('Level unknown'), color: '#8b9bb4' };
   }
 
   function riverStageColor(levelKey, stageFt) {
@@ -2164,10 +2168,10 @@
     const myId = ++riverFetchId;
     const legend = $('map-legend');
     const info = $('map-info');
-    if (legend) legend.textContent = 'Loading Mississippi river stages · USGS…';
+    if (legend) legend.textContent = tr('Loading Mississippi river stages · USGS…');
     if (info) {
       info.classList.remove('hidden');
-      info.innerHTML = '<p class="muted">Loading river gauges…</p>';
+      info.innerHTML = '<p class="muted">' + tr('Loading river gauges…') + '</p>';
     }
 
     try {
@@ -2312,7 +2316,7 @@
         const chip =
           stageStr +
           (arrow ? ' ' + arrow : '') +
-          (g.level.key === 'flood' ? ' FLOOD' : '');
+          (g.level.key === 'flood' ? ' ' + tr('FLOOD') : '');
         // ~7.2px per char + padding; clamp so anchors stay sane
         const chipW = Math.min(
           148,
@@ -2334,7 +2338,7 @@
             ? Math.round(g.flow).toLocaleString() + ' cfs'
             : '—';
         const whenStr = g.when
-          ? new Date(g.when).toLocaleString([], {
+          ? new Date(g.when).toLocaleString(uiLocale(), {
               month: 'short',
               day: 'numeric',
               hour: 'numeric',
@@ -2347,7 +2351,7 @@
           '/';
         const floodLine =
           g.floodFt != null
-            ? '<div class="storm-popup-meta">Flood stage: <strong>' +
+            ? '<div class="storm-popup-meta">' + tr('Flood stage') + ': <strong>' +
               escapeHtml(g.floodFt + ' ft') +
               '</strong></div>'
             : '';
@@ -2355,17 +2359,17 @@
           '<div class="storm-popup-title">🌊 ' +
           escapeHtml(g.name) +
           '</div>' +
-          '<div class="storm-popup-meta">Stage: <strong>' +
+          '<div class="storm-popup-meta">' + tr('Stage') + ': <strong>' +
           escapeHtml(stageStr) +
           '</strong></div>' +
-          '<div class="storm-popup-meta">Trend: <strong>' +
+          '<div class="storm-popup-meta">' + tr('Trend') + ': <strong>' +
           escapeHtml(g.trend.arrow + ' ' + g.trend.label) +
           '</strong>' +
           (g.trend.detail
             ? ' · ' + escapeHtml(g.trend.detail)
             : '') +
           '</div>' +
-          '<div class="storm-popup-meta">Level: <strong style="color:' +
+          '<div class="storm-popup-meta">' + tr('Level') + ': <strong style="color:' +
           escapeHtml(g.level.color) +
           '">' +
           escapeHtml(g.level.label) +
@@ -2375,18 +2379,18 @@
             : '') +
           '</div>' +
           floodLine +
-          '<div class="storm-popup-meta">Flow: <strong>' +
+          '<div class="storm-popup-meta">' + tr('Flow') + ': <strong>' +
           escapeHtml(flowStr) +
           '</strong></div>' +
           '<div class="storm-popup-meta">' +
-          escapeHtml(formatDistanceMi(g.mi) + ' from weather location') +
+          escapeHtml(tr('{dist} from weather location', { dist: formatDistanceMi(g.mi) })) +
           '</div>' +
-          '<div class="storm-popup-meta">Observed ' +
-          escapeHtml(whenStr) +
+          '<div class="storm-popup-meta">' +
+          escapeHtml(tr('Observed {time}', { time: whenStr })) +
           '</div>' +
           '<div class="storm-popup-meta" style="margin-top:6px"><a href="' +
           escapeHtml(usgs) +
-          '" target="_blank" rel="noopener">USGS gauge</a></div>';
+          '" target="_blank" rel="noopener">' + tr('USGS gauge') + '</a></div>';
         const mk = L.marker([g.lat, g.lon], { icon: icon });
         mk.bindPopup(popup, { maxWidth: 300 });
         riverLayerGroup.addLayer(mk);
@@ -2407,7 +2411,7 @@
       const nearest = show[0];
       if (info) {
         info.innerHTML =
-          '<div class="map-info-title">Mississippi River stages</div>' +
+          '<div class="map-info-title">' + tr('Mississippi River stages') + '</div>' +
           (nearest
             ? '<div class="map-info-value" style="font-size:1.05rem">' +
               escapeHtml(
@@ -2428,29 +2432,29 @@
                 ? ' (' + escapeHtml(nearest.trend.detail) + ')'
                 : '') +
               '</p>' +
-              '<p class="muted small">Nearest: ' +
+              '<p class="muted small">' + tr('Nearest') + ': ' +
               escapeHtml(nearest.name) +
               ' · ' +
               escapeHtml(formatDistanceMi(nearest.mi)) +
               '</p>'
-            : '<p class="muted">No gauges returned</p>') +
-          '<p class="muted small">↑ rising · ↓ falling · Low/High vs flood stage or recent range · USGS live data</p>';
+            : '<p class="muted">' + tr('No gauges returned') + '</p>') +
+          '<p class="muted small">' + tr('↑ rising · ↓ falling · Low/High vs flood stage or recent range · USGS live data') + '</p>';
       }
       if (legend) {
         legend.textContent =
-          'Stage + ↑↓ on chips · border color = low/normal/high/flood';
+          tr('Stage + ↑↓ on chips · border color = low/normal/high/flood');
       }
     } catch (err) {
       console.warn('River stages failed', err);
       if (info) {
         info.innerHTML =
-          '<div class="map-info-title">River stages</div>' +
-          '<p class="muted">Could not load USGS gauges</p>' +
+          '<div class="map-info-title">' + tr('River stages') + '</div>' +
+          '<p class="muted">' + tr('Could not load USGS gauges') + '</p>' +
           '<p class="muted small">' +
           escapeHtml(String((err && err.message) || err || '')) +
           '</p>';
       }
-      if (legend) legend.textContent = 'River stages unavailable';
+      if (legend) legend.textContent = tr('River stages unavailable');
     }
   }
 
@@ -2523,8 +2527,8 @@
     if (code >= 95 && code <= 99) {
       return {
         kind: 'thunder',
-        title: 'Thunderstorm',
-        detail: 'Model thunderstorm (code ' + code + ')',
+        title: tr('Thunderstorm'),
+        detail: tr('Model thunderstorm (code {code})', { code: code }),
         strength: 3,
       };
     }
@@ -2532,11 +2536,9 @@
     if (code >= 80 && code <= 82) {
       return {
         kind: 'shower',
-        title: 'Heavy shower cell',
+        title: tr('Heavy shower cell'),
         detail:
-          'Rain showers (code ' +
-          code +
-          ')' +
+          tr('Rain showers (code {code})', { code: code }) +
           (precip > 0 ? ' · ' + precip.toFixed(1) + ' mm' : ''),
         strength: 2,
       };
@@ -2544,8 +2546,8 @@
     if (code >= 85 && code <= 86) {
       return {
         kind: 'shower',
-        title: 'Snow shower cell',
-        detail: 'Snow showers (code ' + code + ')',
+        title: tr('Snow shower cell'),
+        detail: tr('Snow showers (code {code})', { code: code }),
         strength: 2,
       };
     }
@@ -2553,10 +2555,10 @@
     if ((code >= 63 && code <= 67) || precip >= 1.5) {
       return {
         kind: 'heavy',
-        title: 'Heavy precip cell',
+        title: tr('Heavy precip cell'),
         detail:
-          (precip > 0 ? precip.toFixed(1) + ' mm' : 'Heavy rain') +
-          (code ? ' · code ' + code : ''),
+          (precip > 0 ? precip.toFixed(1) + ' mm' : tr('Heavy rain')) +
+          (code ? ' · ' + tr('code {code}', { code: code }) : ''),
         strength: 2,
       };
     }
@@ -2564,12 +2566,11 @@
     if (precip >= 0.4 && cape >= 800) {
       return {
         kind: 'convective',
-        title: 'Unstable storm cell',
-        detail:
-          precip.toFixed(1) +
-          ' mm · CAPE ' +
-          Math.round(cape) +
-          ' J/kg (lightning possible)',
+        title: tr('Unstable storm cell'),
+        detail: tr('{mm} mm · CAPE {cape} J/kg (lightning possible)', {
+          mm: precip.toFixed(1),
+          cape: Math.round(cape),
+        }),
         strength: 2,
       };
     }
@@ -2577,8 +2578,8 @@
     if ((code === 61 || code === 51 || code === 53 || code === 55) && cape >= 1500) {
       return {
         kind: 'convective',
-        title: 'Developing convection',
-        detail: 'Light precip + high CAPE (' + Math.round(cape) + ')',
+        title: tr('Developing convection'),
+        detail: tr('Light precip + high CAPE ({cape})', { cape: Math.round(cape) }),
         strength: 1,
       };
     }
@@ -2704,8 +2705,8 @@
           pt.lon = origin.lon;
           pt.mi = 0;
           pt.detail = pt.detail
-            ? pt.detail + ' · Covers your location'
-            : 'Covers your location';
+            ? pt.detail + ' · ' + tr('Covers your location')
+            : tr('Covers your location');
         }
         if (geom && (geom.type === 'Polygon' || geom.type === 'MultiPolygon')) {
           pt.geom = geom;
@@ -2856,9 +2857,9 @@
           escapeHtml(p.detail || '') +
           '</div>' +
           '<div class="storm-popup-meta">' +
-          escapeHtml(formatDistanceMi(p.mi) + ' from your location') +
+          escapeHtml(tr('{dist} from your location', { dist: formatDistanceMi(p.mi) })) +
           '</div>' +
-          '<div class="storm-popup-meta muted">Not a paid lightning-strike network — NWS alerts + weather model cells</div>'
+          '<div class="storm-popup-meta muted">' + tr('Not a paid lightning-strike network — NWS alerts + weather model cells') + '</div>'
       );
       group.addLayer(mk);
     }
@@ -2886,17 +2887,15 @@
       if (legend) {
         const n = result.points.length;
         legend.textContent = n
-          ? 'Rain & snow · ⚡ ' +
-            n +
-            ' storm cell' +
-            (n === 1 ? '' : 's') +
-            ' near pin · RainViewer'
-          : 'Rain & snow radar · RainViewer · ⚡ when storm cells near pin';
+          ? n === 1
+            ? tr('Rain & snow · ⚡ {n} storm cell near pin · RainViewer', { n: n })
+            : tr('Rain & snow · ⚡ {n} storm cells near pin · RainViewer', { n: n })
+          : tr('Rain & snow radar · RainViewer · ⚡ when storm cells near pin');
       }
     } catch (err) {
       console.warn('Radar storm overlay failed', err);
       if (legend && currentLayer === 'radar') {
-        legend.textContent = 'Rain & snow radar · RainViewer';
+        legend.textContent = tr('Rain & snow radar · RainViewer');
       }
     }
   }
@@ -2907,11 +2906,11 @@
     const myId = ++lightningFetchId;
     const legend = $('map-legend');
     const info = $('map-info');
-    if (legend) legend.textContent = 'Loading storms near you…';
+    if (legend) legend.textContent = tr('Loading storms near you…');
     if (info) {
       info.classList.remove('hidden');
       info.innerHTML =
-        '<p class="muted">Checking thunderstorms &amp; storm cells near your pin…</p>';
+        '<p class="muted">' + tr('Checking thunderstorms & storm cells near your pin…') + '</p>';
     }
 
     const origin = lastLoc || { lat: 30.45, lon: -91.19, label: 'Location' };
@@ -2933,9 +2932,9 @@
         fillOpacity: 0.35,
       });
       homeMk.bindPopup(
-        '<div class="storm-popup-title">Your weather location</div>' +
+        '<div class="storm-popup-title">' + tr('Your weather location') + '</div>' +
           '<div class="storm-popup-meta">' +
-          escapeHtml(origin.label || 'Pinned location') +
+          escapeHtml(origin.label || tr('Pinned location')) +
           '</div>'
       );
       lightningLayerGroup.addLayer(homeMk);
@@ -2964,50 +2963,58 @@
 
       if (info) {
         info.innerHTML =
-          '<div class="map-info-title">Lightning &amp; storms nearby</div>' +
+          '<div class="map-info-title">' + tr('Lightning & storms nearby') + '</div>' +
           '<div class="map-info-value" style="font-size:1.05rem">' +
           (points.length
-            ? points.length +
-              ' feature' +
-              (points.length === 1 ? '' : 's') +
-              (nAlerts ? ' · ' + nAlerts + ' NWS' : '') +
-              (nCells ? ' · ' + nCells + ' cell' + (nCells === 1 ? '' : 's') : '')
-            : 'Quiet nearby') +
+            ? (points.length === 1
+                ? tr('{n} feature', { n: points.length })
+                : tr('{n} features', { n: points.length })) +
+              (nAlerts ? ' · ' + tr('{n} NWS', { n: nAlerts }) : '') +
+              (nCells
+                ? ' · ' +
+                  (nCells === 1
+                    ? tr('{n} cell', { n: nCells })
+                    : tr('{n} cells', { n: nCells }))
+                : '')
+            : tr('Quiet nearby')) +
           '</div>' +
           '<p class="muted small">' +
           escapeHtml(
             points.length
               ? near
-                ? near +
-                  ' within ' +
-                  formatDistanceMi(50, { approx: true, round: true }) +
-                  ' of ' +
-                  (origin.label || 'you')
-                : 'Nearest storm activity is beyond ' +
-                  formatDistanceMi(50, { round: true }) +
-                  ' of ' +
-                  (origin.label || 'your pin')
-              : 'No NWS storm warnings and no model storm cells near ' +
-                  (origin.label || 'your pin') +
-                  '. Radar can still show rain without a thunder warning.'
+                ? tr('{n} within {dist} of {place}', {
+                    n: near,
+                    dist: formatDistanceMi(50, { approx: true, round: true }),
+                    place: origin.label || tr('you'),
+                  })
+                : tr('Nearest storm activity is beyond {dist} of {place}', {
+                    dist: formatDistanceMi(50, { round: true }),
+                    place: origin.label || tr('your pin'),
+                  })
+              : tr('No NWS storm warnings and no model storm cells near {place}. Radar can still show rain without a thunder warning.', {
+                  place: origin.label || tr('your pin'),
+                })
           ) +
           '</p>' +
-          '<p class="muted small">⚡ bolts = NWS warnings + Open-Meteo storm/shower cells (not a paid lightning strike network). Also drawn on Rain/Snow.</p>';
+          '<p class="muted small">' + tr('⚡ bolts = NWS warnings + Open-Meteo storm/shower cells (not a paid lightning strike network). Also drawn on Rain/Snow.') + '</p>';
       }
       if (legend) {
         legend.textContent = points.length
-          ? '⚡ = storm cell · red = warning/thunder · yellow = shower/heavy precip · near ' +
-            (origin.label || 'pin')
-          : 'No storm cells near ' + (origin.label || 'pin') + ' right now';
+          ? tr('⚡ = storm cell · red = warning/thunder · yellow = shower/heavy precip · near {place}', {
+              place: origin.label || tr('pin'),
+            })
+          : tr('No storm cells near {place} right now', {
+              place: origin.label || tr('pin'),
+            });
       }
     } catch (err) {
       console.warn('Lightning layer failed', err);
       if (info) {
         info.innerHTML =
-          '<div class="map-info-title">Lightning</div>' +
-          '<p class="muted">Could not load storm data</p>';
+          '<div class="map-info-title">' + tr('Lightning') + '</div>' +
+          '<p class="muted">' + tr('Could not load storm data') + '</p>';
       }
-      if (legend) legend.textContent = 'Lightning data unavailable';
+      if (legend) legend.textContent = tr('Lightning data unavailable');
     }
   }
 
@@ -3051,7 +3058,7 @@
       startRadarRefresh();
       const legend = $('map-legend');
       if (legend) {
-        legend.textContent = 'Rain & snow radar · loading ⚡ cells…';
+        legend.textContent = tr('Rain & snow radar · loading ⚡ cells…');
       }
       // ⚡ storm cells on top of radar (same sources as Lightning tab)
       loadRadarStormOverlay();
@@ -3070,7 +3077,7 @@
       const info = $('map-info');
       if (info) {
         info.classList.remove('hidden');
-        info.innerHTML = '<p class="muted">Loading solar eclipse tracker…</p>';
+        info.innerHTML = '<p class="muted">' + tr('Loading solar eclipse tracker…') + '</p>';
       }
       loadEclipses();
     } else if (currentLayer === 'rivers') {

@@ -25,6 +25,12 @@
  *  - NHC tropical cyclones within ~500 mi
  */
 (function (global) {
+  function tr(key, vars) {
+    return global.GWi18n ? global.GWi18n.t(key, vars) : key;
+  }
+  function uiLocale() {
+    return global.GWi18n ? global.GWi18n.locale() : undefined;
+  }
   const PREF_KEY = 'geauxweather_hurricane_alerts'; // kept for existing installs
   const SEEN_KEY = 'geauxweather_severe_seen';
   const LOC_KEY = 'geauxweather_location';
@@ -105,7 +111,7 @@
         return {
           lat: Number(o.lat),
           lon: Number(o.lon),
-          label: o.label || o.name || 'Your location',
+          label: o.label || o.name || tr('Your location'),
         };
       }
     } catch (e) {
@@ -257,7 +263,7 @@
     const prev = loadSeen();
     const next = {};
     const alerts = [];
-    const place = (loc && loc.label) || 'your location';
+    const place = (loc && loc.label) || tr('your location');
 
     for (let i = 0; i < nwsAlerts.length; i++) {
       const p = nwsAlerts[i];
@@ -272,18 +278,18 @@
       let body =
         (p.severity ? p.severity + ' · ' : '') +
         (p.areaDesc || place) +
-        ' · near ' +
-        place;
+        ' · ' +
+        tr('near {place}', { place: place });
       if (instruction) body += '\n\n' + String(instruction).slice(0, 400);
       else if (description) body += '\n\n' + String(description).slice(0, 400);
       alerts.push({
-        title: p.event || 'Severe weather',
+        title: p.event || tr('Severe weather'),
         body: body,
         id: key,
         detail: {
           kind: 'nws',
           key: key,
-          event: p.event || 'Severe weather',
+          event: p.event || tr('Severe weather'),
           headline: p.headline || p.event || '',
           area: p.areaDesc || place,
           severity: p.severity || '',
@@ -318,12 +324,15 @@
       next[key] = fp;
       if (seedOnly) continue;
       const old = prev[key];
-      const near = Math.round(t.distMi) + ' mi from ' + place;
+      const near = tr('{n} mi from {place}', {
+        n: Math.round(t.distMi),
+        place: place,
+      });
       const stormDetail = {
         kind: 'nhc',
         key: key,
-        event: 'Tropical cyclone',
-        headline: (fp.classification || 'Storm') + ' ' + fp.name,
+        event: tr('Tropical cyclone'),
+        headline: (fp.classification || tr('Storm')) + ' ' + fp.name,
         description: near + (fp.intensity ? ' · ' + fp.intensity + ' kt' : ''),
         lat: s.latitudeNumeric,
         lon: s.longitudeNumeric,
@@ -336,9 +345,9 @@
       };
       if (!old) {
         alerts.push({
-          title: 'Tropical cyclone near you',
+          title: tr('Tropical cyclone near you'),
           body:
-            (fp.classification || 'Storm') +
+            (fp.classification || tr('Storm')) +
             ' ' +
             fp.name +
             (fp.intensity ? ' · ' + fp.intensity + ' kt' : '') +
@@ -349,11 +358,11 @@
         });
       } else if (old.adv !== fp.adv && fp.adv) {
         alerts.push({
-          title: fp.name + ' — new advisory',
-          body: 'Advisory #' + fp.adv + ' · ' + near,
+          title: fp.name + ' — ' + tr('new advisory'),
+          body: tr('Advisory #{n}', { n: fp.adv }) + ' · ' + near,
           id: key + '-adv-' + fp.adv,
           detail: Object.assign({}, stormDetail, {
-            headline: fp.name + ' — advisory #' + fp.adv,
+            headline: fp.name + ' — ' + tr('Advisory #{n}', { n: fp.adv }),
           }),
         });
       } else if (
@@ -362,11 +371,11 @@
         parseInt(fp.intensity, 10) > parseInt(old.intensity, 10) + 5
       ) {
         alerts.push({
-          title: fp.name + ' strengthened',
+          title: fp.name + ' ' + tr('strengthened'),
           body: old.intensity + ' → ' + fp.intensity + ' kt · ' + near,
           id: key + '-int-' + fp.intensity,
           detail: Object.assign({}, stormDetail, {
-            headline: fp.name + ' strengthened',
+            headline: fp.name + ' ' + tr('strengthened'),
             description:
               old.intensity + ' → ' + fp.intensity + ' kt · ' + near,
           }),
@@ -443,14 +452,14 @@
         let untilText = '';
         if (until) {
           try {
-            untilText =
-              'Until ' +
-              new Date(until).toLocaleString([], {
+            untilText = tr('Until {time}', {
+              time: new Date(until).toLocaleString(uiLocale(), {
                 month: 'short',
                 day: 'numeric',
                 hour: 'numeric',
                 minute: '2-digit',
-              });
+              }),
+            });
           } catch (_) {
             untilText = '';
           }
@@ -463,7 +472,7 @@
           i +
           '">' +
           '<span class="active-alert-title">' +
-          escapeHtml(p.event || 'Severe weather') +
+          escapeHtml(p.event || tr('Severe weather')) +
           '</span>' +
           (meta
             ? '<span class="active-alert-meta">' + escapeHtml(meta) + '</span>'
@@ -478,7 +487,7 @@
         if (!p) return;
         showAlertSheet({
           kind: 'nws',
-          event: p.event || 'Severe weather',
+          event: p.event || tr('Severe weather'),
           headline: p.headline || p.event || '',
           area: p.areaDesc || '',
           severity: p.severity || '',
@@ -625,14 +634,16 @@
     resolveAlertLocation().then(function (loc) {
       if (!hint) return;
       if (loc && loc.label) {
-        hint.textContent =
-          'Active tornado and severe alerts for ' +
-          loc.label +
-          ' show on Today. This switch posts a phone notification.';
+        hint.textContent = tr(
+          'Active tornado and severe alerts for {place} show on Today. This switch posts a phone notification.',
+          { place: loc.label }
+        );
       } else {
-        hint.textContent =
-          'Tornado, severe thunderstorm, flash flood & nearby tropical storms for your home or default location. Set a location first.';
+        hint.textContent = tr(
+          'Tornado, severe thunderstorm, flash flood & nearby tropical storms for your home or default location. Set a location first.'
+        );
       }
+      relabelSheet();
     });
   }
 
@@ -652,14 +663,22 @@
     sheet.className = 'severe-alert-sheet hidden';
     sheet.innerHTML =
       '<div class="severe-alert-card" role="dialog" aria-modal="true" aria-labelledby="severe-alert-title">' +
-      '<button type="button" class="severe-alert-close" id="severe-alert-close" aria-label="Close">✕</button>' +
-      '<div class="severe-alert-badge" id="severe-alert-badge">Alert</div>' +
+      '<button type="button" class="severe-alert-close" id="severe-alert-close" aria-label="' +
+      tr('Close') +
+      '">✕</button>' +
+      '<div class="severe-alert-badge" id="severe-alert-badge">' +
+      tr('Alert') +
+      '</div>' +
       '<h2 id="severe-alert-title" class="severe-alert-title">—</h2>' +
       '<p class="severe-alert-meta muted small" id="severe-alert-meta"></p>' +
       '<div class="severe-alert-body" id="severe-alert-body"></div>' +
       '<div class="severe-alert-actions">' +
-      '<button type="button" class="btn btn-primary btn-sm" id="severe-alert-maps">Show on map</button>' +
-      '<button type="button" class="btn btn-secondary btn-sm" id="severe-alert-dismiss">Dismiss</button>' +
+      '<button type="button" class="btn btn-primary btn-sm" id="severe-alert-maps">' +
+      tr('Show on map') +
+      '</button>' +
+      '<button type="button" class="btn btn-secondary btn-sm" id="severe-alert-dismiss">' +
+      tr('Dismiss') +
+      '</button>' +
       '</div></div>';
     document.body.appendChild(sheet);
     sheet.addEventListener('click', function (e) {
@@ -670,6 +689,15 @@
     if (closeBtn) closeBtn.addEventListener('click', hideAlertSheet);
     if (dismissBtn) dismissBtn.addEventListener('click', hideAlertSheet);
     return sheet;
+  }
+
+  function relabelSheet() {
+    const closeBtn = document.getElementById('severe-alert-close');
+    if (closeBtn) closeBtn.setAttribute('aria-label', tr('Close'));
+    const mapsBtn = document.getElementById('severe-alert-maps');
+    if (mapsBtn) mapsBtn.textContent = tr('Show on map');
+    const dismissBtn = document.getElementById('severe-alert-dismiss');
+    if (dismissBtn) dismissBtn.textContent = tr('Dismiss');
   }
 
   function hideAlertSheet() {
@@ -686,35 +714,38 @@
     const mapsBtn = document.getElementById('severe-alert-maps');
     if (badge) {
       badge.textContent =
-        detail.severity || detail.event || detail.kind || 'Alert';
+        detail.severity || detail.event || detail.kind || tr('Alert');
     }
     if (title) {
-      title.textContent = detail.headline || detail.event || 'Severe weather';
+      title.textContent = detail.headline || detail.event || tr('Severe weather');
     }
     const metaBits = [];
     if (detail.area) metaBits.push(detail.area);
-    if (detail.place) metaBits.push('near ' + detail.place);
-    if (detail.distMi != null) metaBits.push(detail.distMi + ' mi away');
+    if (detail.place) metaBits.push(tr('near {place}', { place: detail.place }));
+    if (detail.distMi != null) {
+      metaBits.push(tr('{n} mi away', { n: detail.distMi }));
+    }
     if (detail.ends) {
       try {
         metaBits.push(
-          'Until ' +
-            new Date(detail.ends).toLocaleString([], {
+          tr('Until {time}', {
+            time: new Date(detail.ends).toLocaleString(uiLocale(), {
               month: 'short',
               day: 'numeric',
               hour: 'numeric',
               minute: '2-digit',
-            })
+            }),
+          })
         );
       } catch (_) {
-        metaBits.push('Until ' + detail.ends);
+        metaBits.push(tr('Until {time}', { time: detail.ends }));
       }
     }
     if (meta) meta.textContent = metaBits.join(' · ');
     let html = '';
     if (detail.instruction) {
       html +=
-        '<p><strong>What to do</strong><br>' +
+        '<p><strong>' + tr('What to do') + '</strong><br>' +
         escapeHtml(detail.instruction).replace(/\n/g, '<br>') +
         '</p>';
     }
@@ -725,7 +756,7 @@
         '</p>';
     }
     if (!html) {
-      html = '<p class="muted">Open Maps for nearby severe weather layers.</p>';
+      html = '<p class="muted">' + tr('Open Maps for nearby severe weather layers.') + '</p>';
     }
     if (body) body.innerHTML = html;
     if (mapsBtn) {
@@ -761,7 +792,7 @@
               {
                 lat: Number(detail.lat),
                 lon: Number(detail.lon),
-                label: detail.place || detail.area || detail.event || 'Alert',
+                label: detail.place || detail.area || detail.event || tr('Alert'),
               },
               { forceView: true, zoom: 8, animate: true }
             );
@@ -810,6 +841,7 @@
     startPolling: startPolling,
     stopPolling: stopPolling,
     openFromNotification: openFromNotification,
+    updateHint: updateHint,
   };
   global.PureSkySevereAlerts = global.PureSkyHurricaneAlerts;
   global.PureSkySevere = global.PureSkyHurricaneAlerts;

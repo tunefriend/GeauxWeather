@@ -113,7 +113,7 @@ public final class WeatherRefreshHelper {
 
         String high = extreme(daily, "temperature_2m_max");
         String low = extreme(daily, "temperature_2m_min");
-        String[] cond = condition(code);
+        String[] cond = condition(context, code);
 
         JSONObject snap = new JSONObject();
         snap.put("label", label);
@@ -173,31 +173,35 @@ public final class WeatherRefreshHelper {
         }
     }
 
-    /** icon, text — same phrases as www/js/weather.js */
-    private static String[] condition(int code) {
+    /** icon, text — same phrases as www/js/weather.js, in the saved language */
+    private static String[] condition(Context context, int code) {
         switch (code) {
-            case 0: return new String[]{"☀️", "Clear"};
-            case 1: return new String[]{"🌤", "Mainly clear"};
-            case 2: return new String[]{"⛅", "Partly cloudy"};
-            case 3: return new String[]{"☁️", "Overcast"};
-            case 45: return new String[]{"🌫", "Fog"};
-            case 48: return new String[]{"🌫", "Rime fog"};
-            case 51: return new String[]{"🌦", "Light drizzle"};
-            case 53: return new String[]{"🌦", "Drizzle"};
-            case 55: return new String[]{"🌧", "Heavy drizzle"};
-            case 61: return new String[]{"🌧", "Light rain"};
-            case 63: return new String[]{"🌧", "Rain"};
-            case 65: return new String[]{"🌧", "Heavy rain"};
-            case 71: return new String[]{"🌨", "Light snow"};
-            case 73: return new String[]{"❄️", "Snow"};
-            case 75: return new String[]{"❄️", "Heavy snow"};
-            case 80: return new String[]{"🌦", "Rain showers"};
-            case 81: return new String[]{"🌧", "Showers"};
-            case 82: return new String[]{"🌧", "Heavy showers"};
-            case 95: return new String[]{"⛈", "Thunderstorm"};
-            case 96: return new String[]{"⛈", "T-storm + hail"};
-            case 99: return new String[]{"⛈", "T-storm + heavy hail"};
+            case 0: return cond(context, "☀️", "Clear");
+            case 1: return cond(context, "🌤", "Mainly clear");
+            case 2: return cond(context, "⛅", "Partly cloudy");
+            case 3: return cond(context, "☁️", "Overcast");
+            case 45: return cond(context, "🌫", "Fog");
+            case 48: return cond(context, "🌫", "Rime fog");
+            case 51: return cond(context, "🌦", "Light drizzle");
+            case 53: return cond(context, "🌦", "Drizzle");
+            case 55: return cond(context, "🌧", "Heavy drizzle");
+            case 61: return cond(context, "🌧", "Light rain");
+            case 63: return cond(context, "🌧", "Rain");
+            case 65: return cond(context, "🌧", "Heavy rain");
+            case 71: return cond(context, "🌨", "Light snow");
+            case 73: return cond(context, "❄️", "Snow");
+            case 75: return cond(context, "❄️", "Heavy snow");
+            case 80: return cond(context, "🌦", "Rain showers");
+            case 81: return cond(context, "🌧", "Showers");
+            case 82: return cond(context, "🌧", "Heavy showers");
+            case 95: return cond(context, "⛈", "Thunderstorm");
+            case 96: return cond(context, "⛈", "T-storm + hail");
+            case 99: return cond(context, "⛈", "T-storm + heavy hail");
             default: return new String[]{"☁️", "—"};
         }
+    }
+
+    private static String[] cond(Context context, String icon, String phrase) {
+        return new String[]{icon, UiLang.t(context, phrase)};
     }
 }

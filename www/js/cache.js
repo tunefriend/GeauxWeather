@@ -62,14 +62,18 @@
     }
   }
 
+  function tr(key, vars) {
+    return window.GWi18n ? window.GWi18n.t(key, vars) : key;
+  }
+
   function ageLabel(at) {
     if (!at) return '';
     const mins = Math.round((Date.now() - at) / 60000);
-    if (mins < 1) return 'just now';
-    if (mins < 60) return mins + 'm ago';
+    if (mins < 1) return tr('just now');
+    if (mins < 60) return tr('{n}m ago', { n: mins });
     const hrs = Math.round(mins / 60);
-    if (hrs < 24) return hrs + 'h ago';
-    return Math.round(hrs / 24) + 'd ago';
+    if (hrs < 24) return tr('{n}h ago', { n: hrs });
+    return tr('{n}d ago', { n: Math.round(hrs / 24) });
   }
 
   function isStale(at) {

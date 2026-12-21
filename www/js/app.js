@@ -24,7 +24,13 @@
   const L = window.PureSkyLocation;
   const W = window.PureSkyWeather;
   /** Keep in sync with android/app/build.gradle versionName */
-  const APP_VERSION = '1.0.24';
+  const APP_VERSION = '1.0.25';
+  function tr(key, vars) {
+    return window.GWi18n ? window.GWi18n.t(key, vars) : key;
+  }
+  function uiLocale() {
+    return window.GWi18n ? window.GWi18n.locale() : undefined;
+  }
 
   const screens = {
     today: document.getElementById('screen-today'),
@@ -137,8 +143,8 @@
   }
 
   function opacityLabel(n) {
-    if (n <= 0) return 'Transparent';
-    if (n >= 100) return 'Solid';
+    if (n <= 0) return tr('Transparent');
+    if (n >= 100) return tr('Solid');
     return n + '%';
   }
 
@@ -272,7 +278,7 @@
     const about = document.getElementById('app-about');
     if (about) {
       about.textContent =
-        'GeauxWeather · v' + APP_VERSION + ' · GPL-3.0 · Open-Meteo · NHC · No tracking';
+        'GeauxWeather · v' + APP_VERSION + ' · GPL-3.0 · Open-Meteo · NHC · ' + tr('No tracking');
     }
   }
   if (unitsSelect) {
@@ -301,9 +307,16 @@
         ? langSelect.value
         : 'en';
       langSelect.value = choice;
-      localStorage.setItem(LANG_KEY, choice);
+      if (window.GWi18n) window.GWi18n.set(choice);
+      else {
+        localStorage.setItem(LANG_KEY, choice);
+        applyLanguageChange();
+      }
     });
   }
+  document.addEventListener('gw-lang', function () {
+    applyLanguageChange();
+  });
   const skyBgToggle = document.getElementById('sky-bg-toggle');
   if (skyBgToggle) {
     skyBgToggle.addEventListener('change', function () {
@@ -329,8 +342,8 @@
   function showLastUpdated() {
     if (!lastUpdatedAt) return;
     const t = new Date(lastUpdatedAt);
-    const label = t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    statusEl.textContent = 'Updated ' + label;
+    const label = t.toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' });
+    statusEl.textContent = tr('Updated {time}', { time: label });
   }
 
   function precipUnitLabel() {
@@ -346,7 +359,7 @@
   function formatTimeISO(iso) {
     if (!iso) return '—';
     try {
-      return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      return new Date(iso).toLocaleTimeString(uiLocale(), { hour: 'numeric', minute: '2-digit' });
     } catch (_) {
       return '—';
     }
@@ -570,10 +583,11 @@
     const tempNow = document.getElementById('temp-now');
     if (tempNum) tempNum.textContent = String(t);
     // Degree is a separate hang-off glyph so digits stay optically centered
-    if (tempNow) tempNow.setAttribute('aria-label', t + ' degrees');
+    if (tempNow) tempNow.setAttribute('aria-label', tr('{n} degrees', { n: t }));
     document.getElementById('cond-now').textContent = cond.icon + ' ' + cond.text;
-    document.getElementById('feels').textContent =
-      'Feels ' + Math.round(adjTemp(c.apparent_temperature)) + deg;
+    document.getElementById('feels').textContent = tr('Feels {n}', {
+      n: Math.round(adjTemp(c.apparent_temperature)) + deg,
+    });
 
     // Sunrise / sunset for today
     const riseEl = document.getElementById('sunrise-now');
@@ -585,7 +599,7 @@
 
     const metrics = [
       {
-        label: 'Wind',
+        label: tr('Wind'),
         value:
           Math.round(c.wind_speed_10m) +
           ' ' +
@@ -593,17 +607,17 @@
           ' ' +
           W.windDir(c.wind_direction_10m),
       },
-      { label: 'Humidity', value: c.relative_humidity_2m + '%' },
+      { label: tr('Humidity'), value: c.relative_humidity_2m + '%' },
       {
-        label: 'Dew point',
+        label: tr('Dew point'),
         value:
           c.dew_point_2m != null ? Math.round(adjTemp(c.dew_point_2m)) + deg : '—',
       },
-      { label: 'UV', value: c.uv_index != null ? String(Math.round(c.uv_index)) : '—' },
-      { label: 'Visibility', value: W.formatVis(c.visibility, units) },
-      { label: 'Precip', value: formatPrecip(c.precipitation) },
+      { label: tr('UV'), value: c.uv_index != null ? String(Math.round(c.uv_index)) : '—' },
+      { label: tr('Visibility'), value: W.formatVis(c.visibility, units) },
+      { label: tr('Precip'), value: formatPrecip(c.precipitation) },
       {
-        label: 'Pressure',
+        label: tr('Pressure'),
         value: c.pressure_msl != null ? Math.round(c.pressure_msl) + ' hPa' : '—',
       },
     ];
@@ -615,7 +629,7 @@
       const aqiVal = useUs ? aq.us_aqi : aq.european_aqi;
       const band = useUs ? W.usAqiLabel(aqiVal) : W.euAqiLabel(aqiVal);
       metrics.splice(3, 0, {
-        label: useUs ? 'AQI (US)' : 'AQI (EU)',
+        label: useUs ? tr('AQI (US)') : tr('AQI (EU)'),
         value:
           aqiVal != null
             ? Math.round(aqiVal) + (band.text !== '—' ? ' · ' + band.text : '')
@@ -623,7 +637,7 @@
         aqiKey: band.key,
       });
     } else {
-      metrics.splice(3, 0, { label: 'AQI', value: '—', aqiKey: 'unknown' });
+      metrics.splice(3, 0, { label: tr('AQI'), value: '—', aqiKey: 'unknown' });
     }
 
     document.getElementById('metrics-today').innerHTML = metrics
@@ -707,7 +721,7 @@
           (s * 15 + k) +
           'm · ' +
           Math.round(slot.prob) +
-          '% chance' +
+          tr('% chance') +
           (slot.precip > 0
             ? ' · ' +
               slot.precip.toFixed(units === 'metric' ? 1 : 2) +
@@ -727,11 +741,11 @@
 
     if (summary) {
       if (!anyWet && peak < 15) {
-        summary.textContent = 'Dry next hour';
+        summary.textContent = tr('Dry next hour');
       } else if (peak >= 70) {
-        summary.textContent = 'Likely rain · up to ' + Math.round(peak) + '%';
+        summary.textContent = tr('Likely rain · up to {n}%', { n: Math.round(peak) });
       } else {
-        summary.textContent = 'Chance up to ' + Math.round(peak) + '%';
+        summary.textContent = tr('Chance up to {n}%', { n: Math.round(peak) });
       }
     }
   }
@@ -750,7 +764,7 @@
     for (let i = start; i < Math.min(start + 24, h.time.length); i++) {
       const t = new Date(h.time[i]);
       // Compact hour labels (avoid wrap under large Android font/display sizes)
-      let label = 'Now';
+      let label = tr('Now');
       if (i !== start) {
         const h12 = t.getHours() % 12 || 12;
         const ap = t.getHours() < 12 ? 'a' : 'p';
@@ -775,7 +789,7 @@
           : '';
       const windHtml =
         windSp != null
-          ? '<div class="hour-wind" title="Wind">' +
+          ? '<div class="hour-wind" title="' + tr('Wind') + '">' +
             windSp +
             (windD ? ' ' + windD : '') +
             '</div>'
@@ -800,7 +814,7 @@
     const d = data.daily;
     const rows = d.time.map(function (dateStr, i) {
       const dt = new Date(dateStr + 'T12:00:00');
-      const name = i === 0 ? 'Today' : dt.toLocaleDateString([], { weekday: 'short' });
+      const name = i === 0 ? tr('Today') : dt.toLocaleDateString(uiLocale(), { weekday: 'short' });
       const cond = W.codeToCondition(d.weather_code[i]);
       const popVal =
         d.precipitation_probability_max && d.precipitation_probability_max[i] != null
@@ -853,7 +867,7 @@
         '<div class="day-pop">' +
         rainLabel +
         '</div>' +
-        '<div class="day-wind" title="Max wind">' +
+        '<div class="day-wind" title="' + tr('Max wind') + '">' +
         (windMax != null ? windLabel : '') +
         '</div>' +
         '<div class="day-temps">' +
@@ -868,25 +882,25 @@
         '</button>' +
         '<div class="day-detail hidden">' +
         '<div class="day-detail-grid">' +
-        '<div><span class="muted">Precip</span><strong>' +
+        '<div><span class="muted">' + tr('Precip') + '</span><strong>' +
         precip +
         '</strong></div>' +
-        '<div><span class="muted">Chance</span><strong>' +
+        '<div><span class="muted">' + tr('Chance') + '</span><strong>' +
         pop +
         '</strong></div>' +
-        '<div><span class="muted">Wind max</span><strong>' +
+        '<div><span class="muted">' + tr('Wind max') + '</span><strong>' +
         windDetail +
         '</strong></div>' +
-        '<div><span class="muted">UV max</span><strong>' +
+        '<div><span class="muted">' + tr('UV max') + '</span><strong>' +
         uv +
         '</strong></div>' +
-        '<div><span class="muted">Sunrise</span><strong>' +
+        '<div><span class="muted">' + tr('Sunrise') + '</span><strong>' +
         sunrise +
         '</strong></div>' +
-        '<div><span class="muted">Sunset</span><strong>' +
+        '<div><span class="muted">' + tr('Sunset') + '</span><strong>' +
         sunset +
         '</strong></div>' +
-        '<div><span class="muted">Sky</span><strong>' +
+        '<div><span class="muted">' + tr('Sky') + '</span><strong>' +
         cond.text +
         '</strong></div>' +
         '</div></div></div>'
@@ -927,16 +941,12 @@
   }
 
   function hourClock(h) {
-    const ap = h < 12 ? 'AM' : 'PM';
-    const h12 = h % 12 || 12;
-    return h12 + ' ' + ap;
+    const d = new Date(2000, 0, 1, h, 0, 0, 0);
+    return d.toLocaleTimeString(uiLocale(), { hour: 'numeric' });
   }
 
   function hourTick(h) {
-    if (h === 0) return '12a';
-    if (h === 12) return '12p';
-    if (h < 12) return h + 'a';
-    return h - 12 + 'p';
+    return hourClock(h).replace(/\s/g, '');
   }
 
   /**
@@ -974,7 +984,7 @@
     }
     fig.classList.remove('hidden');
     const unitWord = units === 'metric' ? '°C' : '°F';
-    if (title) title.textContent = 'Today’s temperature · ' + unitWord;
+    if (title) title.textContent = tr("Today's temperature") + ' · ' + unitWord;
 
     let lo = pts[0].temp;
     let hi = pts[0].temp;
@@ -1109,18 +1119,14 @@
       loLabel +
       ticks;
 
-    const summary =
-      'High ' +
-      Math.round(hi) +
-      '° at ' +
-      hourClock(pts[hiI].hour) +
-      ', low ' +
-      Math.round(lo) +
-      '° at ' +
-      hourClock(pts[loI].hour) +
-      '.';
+    const summary = tr('High {hi}° at {atHi}, low {lo}° at {atLo}.', {
+      hi: Math.round(hi),
+      atHi: hourClock(pts[hiI].hour),
+      lo: Math.round(lo),
+      atLo: hourClock(pts[loI].hour),
+    });
     if (sum) sum.textContent = summary;
-    svg.setAttribute('aria-label', 'Today’s temperature. ' + summary);
+    svg.setAttribute('aria-label', tr("Today's temperature") + '. ' + summary);
   }
 
   function renderAll(data) {
@@ -1198,7 +1204,7 @@
     mapOpts = mapOpts || {};
     homeLoc = loc;
     locNameEl.textContent = loc.label || '—';
-    if (!quiet) setStatus('Loading…');
+    if (!quiet) setStatus(tr('Loading…'));
     const todayEl = document.getElementById('screen-today');
     if (todayEl) todayEl.classList.add('loading');
 
@@ -1225,13 +1231,13 @@
       }
     } catch (err) {
       console.error(err);
-      setStatus('Could not load forecast');
+      setStatus(tr('Could not load forecast'));
       const cached = window.PureSkyCache ? window.PureSkyCache.loadForecast() : null;
       if (cached && cached.data) {
         renderAll(cached.data);
         lastUpdatedAt = cached.at || null;
         const age = window.PureSkyCache.ageLabel(cached.at);
-        setStatus('Offline · last known' + (age ? ' (' + age + ')' : ''), 4000);
+        setStatus(tr('Offline · last known') + (age ? ' (' + age + ')' : ''), 4000);
       }
     } finally {
       if (todayEl) todayEl.classList.remove('loading');
@@ -1255,14 +1261,14 @@
   }
 
   async function useGpsAsHome() {
-    setStatus('Getting location…');
+    setStatus(tr('Getting location…'));
     if (btnGps) {
       btnGps.disabled = true;
-      btnGps.textContent = 'Locating…';
+      btnGps.textContent = tr('Locating…');
     }
     try {
       const pos = await L.getCurrentPosition();
-      let label = 'Current location';
+      let label = tr('Current location');
       if (L.reverseGeocode) {
         try {
           const place = await L.reverseGeocode(pos.lat, pos.lon);
@@ -1284,17 +1290,17 @@
       const msg =
         (err && err.message) ||
         (err && err.errorMessage) ||
-        'Location denied or unavailable';
+        tr('Location denied or unavailable');
       setStatus(
         /denied|permission/i.test(String(msg))
-          ? 'Allow location in Settings → Apps → GeauxWeather'
-          : 'Location unavailable — try again or search a city',
+          ? tr('Allow location in Settings → Apps → GeauxWeather')
+          : tr('Location unavailable — try again or search a city'),
         5000
       );
     } finally {
       if (btnGps) {
         btnGps.disabled = false;
-        btnGps.textContent = 'Use current location (set home)';
+        btnGps.textContent = tr('Use current location (set home)');
       }
     }
   }
@@ -1305,13 +1311,13 @@
    * A saved city with no source (older installs) stays put.
    */
   async function refreshHome() {
-    setStatus('Refreshing…');
+    setStatus(tr('Refreshing…'));
     const homeIsGps =
       homeFromGps || (homeLoc && homeLoc.source === 'gps');
     if (homeIsGps) {
       try {
         const pos = await L.getCurrentPosition();
-        let label = (homeLoc && homeLoc.label) || 'Current location';
+        let label = (homeLoc && homeLoc.label) || tr('Current location');
         try {
           const place = await L.reverseGeocode(pos.lat, pos.lon);
           if (place && place.label) label = place.label;
@@ -1323,7 +1329,7 @@
           false,
           { forceMapView: false }
         );
-        setStatus('Updated from GPS', 2000);
+        setStatus(tr('Updated from GPS'), 2000);
         return;
       } catch (err) {
         console.warn('GPS refresh failed, keeping saved home', err);
@@ -1345,16 +1351,16 @@
       if (!loc.source) loc.source = 'saved';
       homeFromGps = loc.source === 'gps';
       await loadHomeWeather(loc, false, { forceMapView: false });
-      setStatus('Updated', 2000);
+      setStatus(tr('Updated'), 2000);
     } else {
-      setStatus('No home location — search or use GPS', 4000);
+      setStatus(tr('No home location — search or use GPS'), 4000);
       openSearch('home');
     }
   }
 
   // --- Map pin (does NOT change home) ---
   async function onMapPinDrop(loc) {
-    setStatus('Finding nearest city…');
+    setStatus(tr('Finding nearest city…'));
     loc.pinned = true;
 
     // Resolve nearest city name (Nominatim) before weather/save
@@ -1393,16 +1399,24 @@
       updateSaveButton();
       if (window.PureSkyMaps && window.PureSkyMaps.updatePinHint) {
         window.PureSkyMaps.updatePinHint(
-          loc.label + ' · ' + snap.temp + '° ' + snap.condition + ' · Save to Places'
+          tr('{label} · {temp}° {cond} · Save to Places', {
+            label: loc.label,
+            temp: snap.temp,
+            cond: snap.condition,
+          })
         );
       }
-      setStatus('Pin: ' + loc.label + ' · ' + snap.temp + '° ' + snap.condition, 4000);
+      setStatus(tr('Pin: {label} · {temp}° {cond}', {
+        label: loc.label,
+        temp: snap.temp,
+        cond: snap.condition,
+      }), 4000);
       setTimeout(function () {
         if (homeLoc) locNameEl.textContent = homeLoc.label || '—';
       }, 4200);
     } catch (e) {
       console.warn(e);
-      setStatus('Could not load pin weather', 3000);
+      setStatus(tr('Could not load pin weather'), 3000);
       updateSaveButton();
     }
   }
@@ -1413,7 +1427,7 @@
     const target = mapPinLoc;
     if (!target || target.lat == null) {
       btn.disabled = true;
-      btn.textContent = 'Save';
+      btn.textContent = tr('Save');
       btn.classList.remove('saved');
       return;
     }
@@ -1427,17 +1441,17 @@
       });
     } catch (_) {}
     if (already) {
-      btn.textContent = 'Saved';
+      btn.textContent = tr('Saved');
       btn.classList.add('saved');
     } else {
-      btn.textContent = 'Save';
+      btn.textContent = tr('Save');
       btn.classList.remove('saved');
     }
   }
 
   async function saveMapPinToPlaces() {
     if (!mapPinLoc) {
-      setStatus('Drop a pin first', 2000);
+      setStatus(tr('Drop a pin first'), 2000);
       return;
     }
     const btn = document.getElementById('btn-save-place');
@@ -1471,34 +1485,33 @@
       mapPinLoc = entry;
       await L.addPlace(entry);
       if (btn) {
-        btn.textContent = 'Saved';
+        btn.textContent = tr('Saved');
         btn.classList.add('saved');
       }
-      setStatus('Saved ' + entry.label + ' · home unchanged', 2500);
+      setStatus(tr('Saved {label} · home unchanged', { label: entry.label }), 2500);
       if (window.PureSkyMaps && window.PureSkyMaps.updatePinHint) {
-        window.PureSkyMaps.updatePinHint('Saved · ' + entry.label);
+        window.PureSkyMaps.updatePinHint(tr('Saved · {label}', { label: entry.label }));
       }
       if (screens.places && screens.places.classList.contains('active')) {
         renderPlacesList();
       }
     } catch (e) {
       console.warn(e);
-      setStatus('Could not save place', 2500);
+      setStatus(tr('Could not save place'), 2500);
     }
   }
 
   // --- Places list UI ---
   function placeCardHtml(p, i) {
-    const cond = p.condition
-      ? p.condition
-      : p.weatherCode != null
+    const cond =
+      p.weatherCode != null
         ? W.codeToCondition(p.weatherCode).text
-        : '—';
+        : p.condition || '—';
     const icon =
       p.weatherCode != null ? W.codeToCondition(p.weatherCode).icon : '📍';
     const temp = p.temp != null ? p.temp + '°' : '—°';
     const defBadge = p.isDefault
-      ? '<span class="place-badge">Default</span>'
+      ? '<span class="place-badge">' + tr('Default') + '</span>'
       : '';
     return (
       '<article class="place-card" data-idx="' +
@@ -1511,7 +1524,7 @@
       '</div>' +
       '<div class="place-body">' +
       '<div class="place-name">' +
-      (p.label || 'Place') +
+      (p.label || tr('Place')) +
       defBadge +
       '</div>' +
       '<div class="place-wx">' +
@@ -1528,7 +1541,7 @@
       '</div>' +
       '<button type="button" class="place-del" data-del="' +
       i +
-      '" aria-label="Remove">✕</button>' +
+      '" aria-label="' + tr('Remove') + '">✕</button>' +
       '</article>'
     );
   }
@@ -1543,8 +1556,8 @@
     if (!places.length) {
       el.innerHTML =
         '<div class="places-empty muted">' +
-        '<p>No saved locations yet.</p>' +
-        '<p class="small">Tap + or save a map pin.</p>' +
+        '<p>' + tr('No saved locations yet.') + '</p>' +
+        '<p class="small">' + tr('Tap + or save a map pin.') + '</p>' +
         '</div>';
       return;
     }
@@ -1587,7 +1600,7 @@
             if (!p) return;
             try {
               await L.setPlaceAsDefault(p);
-              setStatus('Default: ' + (p.label || 'place'), 2500);
+              setStatus(tr('Default: {label}', { label: p.label || tr('Place') }), 2500);
               renderPlacesList();
             } catch (err) {
               console.warn(err);
@@ -1609,7 +1622,7 @@
           const p = places[idx];
           if (!p) return;
           await L.setPlaceAsDefault(p);
-          setStatus('Default: ' + (p.label || 'place'), 2500);
+          setStatus(tr('Default: {label}', { label: p.label || tr('Place') }), 2500);
           renderPlacesList();
         }, 550);
       });
@@ -1665,7 +1678,7 @@
     searchInput.value = '';
     searchResults.innerHTML = '';
     searchInput.placeholder =
-      searchMode === 'addPlace' ? 'Add a city or place…' : 'City or place…';
+      searchMode === 'addPlace' ? tr('Add a city or place…') : tr('City or place…');
     const gpsBtn = document.getElementById('btn-use-gps');
     if (gpsBtn) {
       gpsBtn.style.display = searchMode === 'addPlace' ? 'none' : '';
@@ -1680,7 +1693,7 @@
     if (searchMode === 'addPlace') {
       // Save to Places only — do not switch home
       closeSearch();
-      setStatus('Adding…');
+      setStatus(tr('Adding…'));
       try {
         const data = await W.fetchForecast(place.lat, place.lon, units);
         const snap = snapshotFromForecast(place, data);
@@ -1693,12 +1706,12 @@
           weatherCode: snap.weatherCode,
           weatherAt: snap.weatherAt,
         });
-        setStatus('Added ' + (place.label || place.name), 2500);
+        setStatus(tr('Added {label}', { label: place.label || place.name }), 2500);
         showScreen('places');
         renderPlacesList();
       } catch (e) {
         console.warn(e);
-        setStatus('Could not add place', 2500);
+        setStatus(tr('Could not add place'), 2500);
       }
       return;
     }
@@ -1731,7 +1744,7 @@
         try {
           const results = await L.searchCity(q);
           if (!results.length) {
-            searchResults.innerHTML = '<p class="muted small">No results</p>';
+            searchResults.innerHTML = '<p class="muted small">' + tr('No results') + '</p>';
             return;
           }
           searchResults.innerHTML = results
@@ -1751,7 +1764,7 @@
             });
           });
         } catch (err) {
-          searchResults.innerHTML = '<p class="muted small">Search failed</p>';
+          searchResults.innerHTML = '<p class="muted small">' + tr('Search failed') + '</p>';
         }
       }, 280);
     });
@@ -1872,7 +1885,7 @@
     const indicator = document.createElement('div');
     indicator.className = 'pull-indicator';
     indicator.id = 'pull-indicator';
-    indicator.textContent = 'Pull to refresh';
+    indicator.textContent = tr('Pull to refresh');
     if (scroller.firstChild) {
       scroller.insertBefore(indicator, scroller.firstChild);
     } else {
@@ -1928,7 +1941,7 @@
         if (dy > 10 && scroller.scrollTop <= 0) {
           indicator.classList.add('visible');
           indicator.textContent =
-            dy > THRESHOLD ? 'Release to refresh' : 'Pull to refresh';
+            dy > THRESHOLD ? tr('Release to refresh') : tr('Pull to refresh');
         }
       },
       { passive: true }
@@ -1941,7 +1954,7 @@
           ? e.changedTouches[0].clientY
           : 0) - startY;
       indicator.classList.remove('visible');
-      indicator.textContent = 'Pull to refresh';
+      indicator.textContent = tr('Pull to refresh');
       if (mapsScreenActive()) return;
       if (dy > THRESHOLD) refreshHome();
     });
@@ -1975,7 +1988,7 @@
         renderAll(cached.data);
         lastUpdatedAt = cached.at || null;
         const age = window.PureSkyCache.ageLabel(cached.at);
-        setStatus(age ? 'Cached · ' + age : 'Cached');
+        setStatus(age ? tr('Cached · {age}', { age: age }) : tr('Cached'));
       }
       homeFromGps = saved.source === 'gps';
       await loadHomeWeather(saved, false, { forceMapView: true });
@@ -1985,8 +1998,8 @@
     try {
       await useGpsAsHome();
     } catch (e) {
-      setStatus('Tap 📍 or Places to set location');
-      locNameEl.textContent = 'Set location';
+      setStatus(tr('Tap 📍 or Places to set location'));
+      locNameEl.textContent = tr('Set location');
     }
   }
 
@@ -2027,7 +2040,103 @@
     refreshIfStale('pageshow');
   });
 
-  boot();
+  async function persistLanguagePref() {
+    const code = window.GWi18n ? window.GWi18n.lang() : 'en';
+    try {
+      if (
+        window.Capacitor &&
+        window.Capacitor.isNativePlatform &&
+        window.Capacitor.isNativePlatform() &&
+        window.Capacitor.Plugins &&
+        window.Capacitor.Plugins.Preferences
+      ) {
+        await window.Capacitor.Plugins.Preferences.set({
+          key: 'geauxweather_lang',
+          value: code,
+        });
+      }
+    } catch (e) {}
+  }
+
+  async function relabelHomeForLanguage() {
+    const code = window.GWi18n ? window.GWi18n.lang() : 'en';
+    if (
+      !homeLoc ||
+      homeLoc.lat == null ||
+      !window.PureSkyLocation ||
+      !window.PureSkyLocation.reverseGeocode
+    ) {
+      try {
+        localStorage.setItem('geauxweather_lang_place', code);
+      } catch (e) {}
+      return;
+    }
+    try {
+      const place = await window.PureSkyLocation.reverseGeocode(homeLoc.lat, homeLoc.lon);
+      if (place && place.label) {
+        homeLoc.label = place.label;
+        if (locNameEl) locNameEl.textContent = place.label;
+        if (window.PureSkyLocation.saveLocation) {
+          await window.PureSkyLocation.saveLocation(homeLoc);
+        }
+        if (lastForecastData) await writeWidgetSnapshot(homeLoc, lastForecastData);
+      }
+      localStorage.setItem('geauxweather_lang_place', code);
+    } catch (e) {}
+  }
+
+  async function applyLanguageChange() {
+    loadPrefs();
+    if (lastForecastData) renderAll(lastForecastData);
+    if (lastUpdatedAt) showLastUpdated();
+    try {
+      await renderPlacesList();
+    } catch (e) {}
+    if (searchInput && overlay && !overlay.classList.contains('hidden')) {
+      searchInput.placeholder =
+        searchMode === 'addPlace' ? tr('Add a city or place…') : tr('City or place…');
+    }
+    const pull = document.getElementById('pull-indicator');
+    if (pull) pull.textContent = tr('Pull to refresh');
+    await persistLanguagePref();
+    if (lastForecastData && homeLoc) {
+      try {
+        await writeWidgetSnapshot(homeLoc, lastForecastData);
+      } catch (e) {}
+    } else {
+      try {
+        if (
+          window.Capacitor &&
+          window.Capacitor.Plugins &&
+          window.Capacitor.Plugins.GeauxWeatherNative &&
+          typeof window.Capacitor.Plugins.GeauxWeatherNative.refreshChrome === 'function'
+        ) {
+          await window.Capacitor.Plugins.GeauxWeatherNative.refreshChrome();
+        }
+      } catch (e2) {}
+    }
+    await relabelHomeForLanguage();
+    if (window.PureSkyMaps && typeof window.PureSkyMaps.setLayer === 'function') {
+      const active = document.querySelector('.layer-btn.active[data-layer]');
+      window.PureSkyMaps.setLayer(active ? active.getAttribute('data-layer') : 'radar');
+    }
+    if (
+      window.PureSkyHurricaneAlerts &&
+      typeof window.PureSkyHurricaneAlerts.updateHint === 'function'
+    ) {
+      window.PureSkyHurricaneAlerts.updateHint();
+    }
+  }
+
+  boot().then(function () {
+    persistLanguagePref();
+    const code = window.GWi18n ? window.GWi18n.lang() : 'en';
+    let stamped = '';
+    try {
+      stamped = localStorage.getItem('geauxweather_lang_place') || '';
+    } catch (e) {}
+    if (code !== 'en' && stamped !== code) relabelHomeForLanguage();
+  });
   startWeatherAutoRefresh();
   console.log('PureSky · home vs pin · Places tab');
 })();

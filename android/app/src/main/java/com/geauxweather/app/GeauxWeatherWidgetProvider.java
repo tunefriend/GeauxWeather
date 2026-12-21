@@ -179,7 +179,10 @@ public class GeauxWeatherWidgetProvider extends AppWidgetProvider {
     }
 
     private static Snapshot readSnapshot(Context context) {
-        Snapshot fallback = new Snapshot("GeauxWeather", "—°", "Open app to load", "H —°  L —°");
+        String open = UiLang.t(context, "Open app to load");
+        String h = UiLang.t(context, "H");
+        String l = UiLang.t(context, "L");
+        Snapshot fallback = new Snapshot("GeauxWeather", "—°", open, h + " —°  " + l + " —°");
         try {
             SharedPreferences prefs = context.getSharedPreferences(PREFS_FILE, Context.MODE_PRIVATE);
             String raw = prefs.getString(KEY_WIDGET, null);
@@ -190,7 +193,7 @@ public class GeauxWeatherWidgetProvider extends AppWidgetProvider {
             String cond = o.optString("condition", "—");
             String high = o.optString("high", "—");
             String low = o.optString("low", "—");
-            return new Snapshot(loc, temp, cond, "H " + high + "  L " + low);
+            return new Snapshot(loc, temp, cond, h + " " + high + "  " + l + " " + low);
         } catch (Exception e) {
             return fallback;
         }

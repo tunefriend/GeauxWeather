@@ -69,6 +69,10 @@ html.font-condensed body {
   font-family: sans-serif-condensed, sans-serif;
 }
 
+html[dir="rtl"] body {
+  direction: rtl;
+}
+
 #app {
   position: relative;
   z-index: 1;

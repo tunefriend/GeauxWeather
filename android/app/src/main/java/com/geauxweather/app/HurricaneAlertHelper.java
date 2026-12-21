@@ -127,7 +127,7 @@ public final class HurricaneAlertHelper {
         }
         double lat = loc[0];
         double lon = loc[1];
-        String placeLabel = resolveLocationLabel(prefs);
+        String placeLabel = resolveLocationLabel(context, prefs);
 
         JSONObject prev = loadSeen(prefs);
         JSONObject next = new JSONObject();
@@ -158,7 +158,7 @@ public final class HurricaneAlertHelper {
             try {
                 detail.put("kind", "generic");
                 detail.put("key", tag != null ? tag : title);
-                detail.put("event", title != null ? title : "Severe weather");
+                detail.put("event", title != null ? title : UiLang.t(context, "Severe weather"));
                 detail.put("headline", title != null ? title : "");
                 detail.put("description", body != null ? body : "");
                 detail.put("layer", "tornado");
@@ -337,13 +337,18 @@ public final class HurricaneAlertHelper {
             if (quiet) continue;
 
             JSONObject old = prev.optJSONObject(key);
-            String near = Math.round(distMi) + " mi from " + (placeLabel != null && !placeLabel.isEmpty() ? placeLabel : "you");
+            String who = (placeLabel != null && !placeLabel.isEmpty())
+                    ? placeLabel
+                    : UiLang.t(context, "you");
+            String near = UiLang.t(context, "{n} mi from {place}")
+                    .replace("{n}", String.valueOf(Math.round(distMi)))
+                    .replace("{place}", who);
             if (old == null) {
                 JSONObject detail = new JSONObject();
                 try {
                     detail.put("kind", "nhc");
                     detail.put("key", key);
-                    detail.put("event", "Tropical cyclone");
+                    detail.put("event", UiLang.t(context, "Tropical cyclone"));
                     detail.put("headline", classification + " " + name);
                     detail.put("description", near + (intensity.isEmpty() ? "" : " · " + intensity + " kt"));
                     detail.put("lat", slat);
@@ -359,7 +364,7 @@ public final class HurricaneAlertHelper {
                 post(
                         context,
                         BASE_NOTIF_ID + Math.abs(key.hashCode() % 500),
-                        "Tropical cyclone near you",
+                        UiLang.t(context, "Tropical cyclone near you"),
                         classification + " " + name
                                 + (intensity.isEmpty() ? "" : " · " + intensity + " kt")
                                 + " · " + near,
@@ -371,8 +376,8 @@ public final class HurricaneAlertHelper {
                     post(
                             context,
                             BASE_NOTIF_ID + Math.abs((key + adv).hashCode() % 500),
-                            name + " — new advisory",
-                            "Advisory #" + adv
+                            name + " — " + UiLang.t(context, "new advisory"),
+                            UiLang.t(context, "Advisory #{n}").replace("{n}", adv)
                                     + (intensity.isEmpty() ? "" : " · " + intensity + " kt")
                                     + " · " + near
                     );
@@ -384,7 +389,7 @@ public final class HurricaneAlertHelper {
                             post(
                                     context,
                                     BASE_NOTIF_ID + Math.abs((key + intensity).hashCode() % 500),
-                                    name + " strengthened",
+                                    name + " " + UiLang.t(context, "strengthened"),
                                     oldKt + " → " + newKt + " kt · " + near
                             );
                         }
@@ -404,11 +409,11 @@ public final class HurricaneAlertHelper {
         return parseLatLon(prefs.getString(KEY_DEFAULT, null));
     }
 
-    private static String resolveLocationLabel(SharedPreferences prefs) {
+    private static String resolveLocationLabel(Context context, SharedPreferences prefs) {
         String label = parseLabel(prefs.getString(KEY_LOC, null));
         if (label != null && !label.isEmpty()) return label;
         label = parseLabel(prefs.getString(KEY_DEFAULT, null));
-        return label != null ? label : "your location";
+        return label != null && !label.isEmpty() ? label : UiLang.t(context, "your location");
     }
 
     private static double[] parseLatLon(String raw) {
@@ -501,7 +506,7 @@ public final class HurricaneAlertHelper {
 
         NotificationCompat.Builder b = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_stat_rain)
-                .setContentTitle(title != null ? title : "Severe weather")
+                .setContentTitle(title != null ? title : UiLang.t(context, "Severe weather"))
                 .setContentText(shortText)
                 .setStyle(new NotificationCompat.BigTextStyle().bigText(preview))
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
