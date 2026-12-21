@@ -22,9 +22,9 @@ Package ID: `com.geauxweather.app` · License: **GPL-3.0-or-later** · Reproduci
 |:---:|:---:|:---:|
 | ![Today](docs/screenshots/01-today.jpg) | ![10-Day](docs/screenshots/02-10day.jpg) | ![Maps](docs/screenshots/03-maps.jpg) |
 
-| Places | Settings |
-|:---:|:---:|
-| ![Places](docs/screenshots/04-places.jpg) | ![Settings](docs/screenshots/05-settings.jpg) |
+| Places | Settings | Widget |
+|:---:|:---:|:---:|
+| ![Places](docs/screenshots/04-places.jpg) | ![Settings](docs/screenshots/05-settings.jpg) | ![Widget](docs/screenshots/06-widget.jpg) |
 
 ## Features (Android app)
 
